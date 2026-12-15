@@ -1,0 +1,19 @@
+spring:
+  application:
+    name: booking
+  profiles:
+    default: local
+  jpa:
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:change-this-256-bit-secret-key-for-local-development-only-123456}
+    access-expiration-ms: ${JWT_ACCESS_EXPIRATION_MS:900000}
+    refresh-expiration-days: ${JWT_REFRESH_EXPIRATION_DAYS:30}
+  otp:
+    expiration-minutes: ${OTP_EXPIRATION_MINUTES:10}
+    max-attempts: ${OTP_MAX_ATTEMPTS:5}
