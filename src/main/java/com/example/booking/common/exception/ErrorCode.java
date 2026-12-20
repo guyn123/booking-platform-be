@@ -25,6 +25,14 @@ public enum ErrorCode {
     OTP_MAX_ATTEMPTS(HttpStatus.TOO_MANY_REQUESTS, "OTP_MAX_ATTEMPTS", "Đã vượt quá số lần nhập mã OTP cho phép"),
     REFRESH_TOKEN_INVALID(HttpStatus.UNAUTHORIZED, "REFRESH_TOKEN_INVALID", "Refresh token không hợp lệ"),
     REFRESH_TOKEN_EXPIRED(HttpStatus.UNAUTHORIZED, "REFRESH_TOKEN_EXPIRED", "Refresh token đã hết hạn hoặc bị thu hồi"),
+    TENANT_NOT_FOUND(HttpStatus.NOT_FOUND, "TENANT_NOT_FOUND", "Không tìm thấy thông tin tổ chức"),
+    TENANT_ALREADY_EXISTS(HttpStatus.CONFLICT, "TENANT_ALREADY_EXISTS", "Tài khoản đã gắn với một tổ chức"),
+    PLAN_NOT_FOUND(HttpStatus.NOT_FOUND, "PLAN_NOT_FOUND", "Không tìm thấy gói dịch vụ"),
+    VENUE_NOT_FOUND(HttpStatus.NOT_FOUND, "VENUE_NOT_FOUND", "Không tìm thấy cơ sở"),
+    VENUE_SLUG_ALREADY_EXISTS(HttpStatus.CONFLICT, "VENUE_SLUG_ALREADY_EXISTS", "Đường dẫn (slug) cơ sở đã được sử dụng"),
+    INVALID_OPENING_HOURS(HttpStatus.BAD_REQUEST, "INVALID_OPENING_HOURS", "Khung giờ mở cửa không hợp lệ"),
+    INVALID_COORDINATES(HttpStatus.BAD_REQUEST, "INVALID_COORDINATES", "Tọa độ địa lý không hợp lệ"),
+    CONCURRENT_MODIFICATION(HttpStatus.CONFLICT, "CONCURRENT_MODIFICATION", "Dữ liệu đã thay đổi ở phiên khác, vui lòng tải lại"),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "Đã xảy ra lỗi hệ thống");
 
     private final HttpStatus status;
