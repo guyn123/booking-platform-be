@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.util.*;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * Nghiệp vụ CRUD cơ sở (Venue) và cấu hình giờ mở cửa 7 ngày cô lập theo tenant_id.
@@ -79,13 +80,19 @@ public class VenueService {
     @Transactional(readOnly = true)
     public List<VenueResponse> listMyVenues(UUID tenantId) {
         UUID validTenantId = requireTenantId(tenantId);
-        return venueRepository.findAllByTenantIdOrderByCreatedAtAsc(validTenantId)
+        List<Venue> venues = venueRepository.findAllByTenantIdOrderByCreatedAtAsc(validTenantId);
+        if (venues.isEmpty()) {
+            return List.of();
+        }
+        Map<UUID, List<VenueOpeningHours>> hoursByVenueId = openingHoursRepository
+                .findAllByTenantIdOrderByVenueIdAscDayOfWeekAsc(validTenantId)
                 .stream()
+                .collect(Collectors.groupingBy(VenueOpeningHours::getVenueId));
+
+        return venues.stream()
                 .map(venue -> VenueResponse.from(
                         venue,
-                        openingHoursRepository.findAllByVenueIdAndTenantIdOrderByDayOfWeekAsc(
-                                venue.getId(), validTenantId
-                        )
+                        hoursByVenueId.getOrDefault(venue.getId(), List.of())
                 ))
                 .toList();
     }
@@ -131,7 +138,7 @@ public class VenueService {
             venue.setStatus(request.status());
         }
 
-        Venue saved = venueRepository.save(venue);
+        Venue saved = venueRepository.saveAndFlush(venue);
         List<VenueOpeningHours> hours = openingHoursRepository
                 .findAllByVenueIdAndTenantIdOrderByDayOfWeekAsc(saved.getId(), validTenantId);
         return VenueResponse.from(saved, hours);

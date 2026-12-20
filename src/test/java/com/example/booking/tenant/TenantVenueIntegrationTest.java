@@ -224,6 +224,88 @@ class TenantVenueIntegrationTest {
                 .andExpect(jsonPath("$.code").value("INVALID_OPENING_HOURS"));
     }
 
+    @Test
+    void consecutiveVenueUpdates_returnIncrementedVersionAndAllowSecondSave() throws Exception {
+        String ownerToken = registerOnboardAndGetOwnerToken("ver@fitzone.vn", "Ver Owner", "Ver Corp");
+
+        MvcResult created = mockMvc.perform(post("/api/v1/owner/venues")
+                        .header("Authorization", "Bearer " + ownerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "slug": "version-check-venue",
+                                  "name": "Venue V0",
+                                  "address": "100 Street",
+                                  "city": "Hà Nội"
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.version").value(0))
+                .andReturn();
+
+        String venueId = objectMapper
+                .readTree(created.getResponse().getContentAsString())
+                .path("data").path("id").asText();
+
+        // First update with version 0 must return incremented version 1
+        MvcResult firstUpdate = mockMvc.perform(put("/api/v1/owner/venues/" + venueId)
+                        .header("Authorization", "Bearer " + ownerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "slug": "version-check-venue",
+                                  "name": "Venue V1",
+                                  "address": "100 Street",
+                                  "city": "Hà Nội",
+                                  "status": "ACTIVE",
+                                  "version": 0
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.name").value("Venue V1"))
+                .andExpect(jsonPath("$.data.version").value(1))
+                .andReturn();
+
+        long versionAfterFirst = objectMapper
+                .readTree(firstUpdate.getResponse().getContentAsString())
+                .path("data").path("version").asLong();
+
+        // Second consecutive update using returned version must succeed (no false 409)
+        mockMvc.perform(put("/api/v1/owner/venues/" + venueId)
+                        .header("Authorization", "Bearer " + ownerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "slug": "version-check-venue",
+                                  "name": "Venue V2",
+                                  "address": "200 Street",
+                                  "city": "Hà Nội",
+                                  "status": "ACTIVE",
+                                  "version": %d
+                                }
+                                """.formatted(versionAfterFirst)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.name").value("Venue V2"))
+                .andExpect(jsonPath("$.data.version").value(2));
+
+        // Stale version 0 must still be rejected with 409
+        mockMvc.perform(put("/api/v1/owner/venues/" + venueId)
+                        .header("Authorization", "Bearer " + ownerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "slug": "version-check-venue",
+                                  "name": "Stale Update",
+                                  "address": "300 Street",
+                                  "city": "Hà Nội",
+                                  "status": "ACTIVE",
+                                  "version": 0
+                                }
+                                """))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("CONCURRENT_MODIFICATION"));
+    }
+
     private record Tokens(String accessToken, String refreshToken) {
     }
 
