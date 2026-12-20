@@ -11,5 +11,7 @@ public interface VenueOpeningHoursRepository extends JpaRepository<VenueOpeningH
 
     List<VenueOpeningHours> findAllByVenueIdAndTenantIdOrderByDayOfWeekAsc(UUID venueId, UUID tenantId);
 
+    List<VenueOpeningHours> findAllByTenantIdOrderByVenueIdAscDayOfWeekAsc(UUID tenantId);
+
     void deleteAllByVenueIdAndTenantId(UUID venueId, UUID tenantId);
 }

@@ -205,4 +205,26 @@ class VenueServiceTest {
         verify(openingHoursRepository).flush();
         assertThat(result).extracting(OpeningHoursResponse::dayOfWeek).containsExactly((short) 1, (short) 3);
     }
+
+    @Test
+    void listMyVenues_loadsOpeningHoursInSingleBatchQuery() {
+        UUID tenantId = UUID.randomUUID();
+        UUID venue1Id = UUID.randomUUID();
+        UUID venue2Id = UUID.randomUUID();
+        Venue v1 = Venue.builder().id(venue1Id).tenantId(tenantId).slug("san-1").name("Sân 1").address("A").city("HN").build();
+        Venue v2 = Venue.builder().id(venue2Id).tenantId(tenantId).slug("san-2").name("Sân 2").address("B").city("HN").build();
+        VenueOpeningHours h1 = VenueOpeningHours.builder()
+                .tenantId(tenantId).venueId(venue1Id).dayOfWeek((short) 1)
+                .openTime(LocalTime.of(6, 0)).closeTime(LocalTime.of(22, 0)).build();
+
+        when(venueRepository.findAllByTenantIdOrderByCreatedAtAsc(tenantId)).thenReturn(List.of(v1, v2));
+        when(openingHoursRepository.findAllByTenantIdOrderByVenueIdAscDayOfWeekAsc(tenantId)).thenReturn(List.of(h1));
+
+        List<VenueResponse> venues = venueService.listMyVenues(tenantId);
+
+        assertThat(venues).hasSize(2);
+        assertThat(venues.get(0).openingHours()).hasSize(1);
+        assertThat(venues.get(1).openingHours()).isEmpty();
+        verify(openingHoursRepository).findAllByTenantIdOrderByVenueIdAscDayOfWeekAsc(tenantId);
+    }
 }
