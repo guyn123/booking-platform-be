@@ -32,6 +32,14 @@ public enum ErrorCode {
     VENUE_SLUG_ALREADY_EXISTS(HttpStatus.CONFLICT, "VENUE_SLUG_ALREADY_EXISTS", "Đường dẫn (slug) cơ sở đã được sử dụng"),
     INVALID_OPENING_HOURS(HttpStatus.BAD_REQUEST, "INVALID_OPENING_HOURS", "Khung giờ mở cửa không hợp lệ"),
     INVALID_COORDINATES(HttpStatus.BAD_REQUEST, "INVALID_COORDINATES", "Tọa độ địa lý không hợp lệ"),
+    RESOURCE_TYPE_NOT_FOUND(HttpStatus.NOT_FOUND, "RESOURCE_TYPE_NOT_FOUND", "Không tìm thấy loại tài nguyên"),
+    RESOURCE_TYPE_CODE_ALREADY_EXISTS(HttpStatus.CONFLICT, "RESOURCE_TYPE_CODE_ALREADY_EXISTS", "Mã loại tài nguyên đã tồn tại"),
+    RESOURCE_TYPE_IN_USE(HttpStatus.CONFLICT, "RESOURCE_TYPE_IN_USE", "Loại tài nguyên đang được sử dụng bởi sân hoặc phòng"),
+    INVALID_SLOT_MINUTES(HttpStatus.BAD_REQUEST, "INVALID_SLOT_MINUTES", "Thời lượng khung giờ phải là 15, 30, 45, 60, 90 hoặc 120 phút"),
+    RESOURCE_NOT_FOUND(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", "Không tìm thấy tài nguyên (sân/phòng)"),
+    RESOURCE_NAME_ALREADY_EXISTS(HttpStatus.CONFLICT, "RESOURCE_NAME_ALREADY_EXISTS", "Tên tài nguyên đã tồn tại trong cơ sở này"),
+    RESOURCE_LIMIT_EXCEEDED(HttpStatus.FORBIDDEN, "RESOURCE_LIMIT_EXCEEDED", "Đã đạt giới hạn số lượng tài nguyên đang hoạt động của gói dịch vụ"),
+    RESOURCE_IN_USE(HttpStatus.CONFLICT, "RESOURCE_IN_USE", "Tài nguyên đang có lịch đặt nên không thể xóa"),
     CONCURRENT_MODIFICATION(HttpStatus.CONFLICT, "CONCURRENT_MODIFICATION", "Dữ liệu đã thay đổi ở phiên khác, vui lòng tải lại"),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "Đã xảy ra lỗi hệ thống");
 

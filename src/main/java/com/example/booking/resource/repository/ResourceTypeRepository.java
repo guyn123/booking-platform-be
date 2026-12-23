@@ -1,0 +1,46 @@
+package com.example.booking.resource.repository;
+
+import com.example.booking.resource.entity.ResourceType;
+import com.example.booking.resource.entity.enums.ResourceCategory;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+public interface ResourceTypeRepository extends JpaRepository<ResourceType, UUID> {
+
+    @Query("""
+            SELECT rt FROM ResourceType rt
+            WHERE (rt.tenantId IS NULL OR rt.tenantId = :tenantId)
+              AND (:category IS NULL OR rt.category = :category)
+              AND (:includeInactive = TRUE OR rt.active = TRUE)
+            ORDER BY rt.sortOrder ASC, rt.name ASC
+            """)
+    List<ResourceType> findAllAvailableForTenant(
+            @Param("tenantId") UUID tenantId,
+            @Param("category") ResourceCategory category,
+            @Param("includeInactive") boolean includeInactive
+    );
+
+    @Query("""
+            SELECT rt FROM ResourceType rt
+            WHERE rt.id = :id
+              AND (rt.tenantId IS NULL OR rt.tenantId = :tenantId)
+            """)
+    Optional<ResourceType> findAccessibleById(
+            @Param("id") UUID id,
+            @Param("tenantId") UUID tenantId
+    );
+
+    Optional<ResourceType> findByIdAndTenantId(UUID id, UUID tenantId);
+
+    boolean existsByTenantIdAndCodeIgnoreCase(UUID tenantId, String code);
+
+    boolean existsByTenantIdAndCodeIgnoreCaseAndIdNot(UUID tenantId, String code, UUID id);
+
+    List<ResourceType> findAllByIdIn(Collection<UUID> ids);
+}
