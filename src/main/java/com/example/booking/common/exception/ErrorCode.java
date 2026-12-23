@@ -40,6 +40,10 @@ public enum ErrorCode {
     RESOURCE_NAME_ALREADY_EXISTS(HttpStatus.CONFLICT, "RESOURCE_NAME_ALREADY_EXISTS", "Tên tài nguyên đã tồn tại trong cơ sở này"),
     RESOURCE_LIMIT_EXCEEDED(HttpStatus.FORBIDDEN, "RESOURCE_LIMIT_EXCEEDED", "Đã đạt giới hạn số lượng tài nguyên đang hoạt động của gói dịch vụ"),
     RESOURCE_IN_USE(HttpStatus.CONFLICT, "RESOURCE_IN_USE", "Tài nguyên đang có lịch đặt nên không thể xóa"),
+    POLICY_NOT_FOUND(HttpStatus.NOT_FOUND, "POLICY_NOT_FOUND", "Không tìm thấy chính sách đặt chỗ"),
+    INVALID_BOOKING_POLICY(HttpStatus.BAD_REQUEST, "INVALID_BOOKING_POLICY", "Cấu hình chính sách đặt chỗ không hợp lệ"),
+    PRICING_RULE_NOT_FOUND(HttpStatus.NOT_FOUND, "PRICING_RULE_NOT_FOUND", "Không tìm thấy quy tắc giá phù hợp"),
+    INVALID_PRICING_RULE(HttpStatus.BAD_REQUEST, "INVALID_PRICING_RULE", "Quy tắc giá không hợp lệ"),
     CONCURRENT_MODIFICATION(HttpStatus.CONFLICT, "CONCURRENT_MODIFICATION", "Dữ liệu đã thay đổi ở phiên khác, vui lòng tải lại"),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "Đã xảy ra lỗi hệ thống");
 
