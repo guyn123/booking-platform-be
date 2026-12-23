@@ -16,15 +16,37 @@ public interface ResourceTypeRepository extends JpaRepository<ResourceType, UUID
     @Query("""
             SELECT rt FROM ResourceType rt
             WHERE (rt.tenantId IS NULL OR rt.tenantId = :tenantId)
-              AND (:category IS NULL OR rt.category = :category)
               AND (:includeInactive = TRUE OR rt.active = TRUE)
             ORDER BY rt.sortOrder ASC, rt.name ASC
             """)
-    List<ResourceType> findAllAvailableForTenant(
+    List<ResourceType> findAllForTenant(
+            @Param("tenantId") UUID tenantId,
+            @Param("includeInactive") boolean includeInactive
+    );
+
+    @Query("""
+            SELECT rt FROM ResourceType rt
+            WHERE (rt.tenantId IS NULL OR rt.tenantId = :tenantId)
+              AND rt.category = :category
+              AND (:includeInactive = TRUE OR rt.active = TRUE)
+            ORDER BY rt.sortOrder ASC, rt.name ASC
+            """)
+    List<ResourceType> findAllForTenantByCategory(
             @Param("tenantId") UUID tenantId,
             @Param("category") ResourceCategory category,
             @Param("includeInactive") boolean includeInactive
     );
+
+    default List<ResourceType> findAllAvailableForTenant(
+            UUID tenantId,
+            ResourceCategory category,
+            boolean includeInactive
+    ) {
+        if (category == null) {
+            return findAllForTenant(tenantId, includeInactive);
+        }
+        return findAllForTenantByCategory(tenantId, category, includeInactive);
+    }
 
     @Query("""
             SELECT rt FROM ResourceType rt
