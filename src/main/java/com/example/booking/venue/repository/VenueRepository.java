@@ -13,6 +13,8 @@ public interface VenueRepository extends JpaRepository<Venue, UUID> {
 
     Optional<Venue> findByIdAndTenantId(UUID id, UUID tenantId);
 
+    Optional<Venue> findBySlugIgnoreCase(String slug);
+
     boolean existsBySlugIgnoreCase(String slug);
 
     boolean existsBySlugIgnoreCaseAndIdNot(String slug, UUID id);
