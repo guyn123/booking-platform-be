@@ -15,16 +15,41 @@ public interface ResourceRepository extends JpaRepository<Resource, UUID> {
             SELECT r FROM Resource r
             WHERE r.venueId = :venueId
               AND r.tenantId = :tenantId
-              AND (:resourceTypeId IS NULL OR r.resourceTypeId = :resourceTypeId)
               AND (:activeOnly = FALSE OR r.active = TRUE)
             ORDER BY r.sortOrder ASC, r.name ASC
             """)
-    List<Resource> findAllInVenue(
+    List<Resource> findAllInVenueWithoutTypeFilter(
+            @Param("venueId") UUID venueId,
+            @Param("tenantId") UUID tenantId,
+            @Param("activeOnly") boolean activeOnly
+    );
+
+    @Query("""
+            SELECT r FROM Resource r
+            WHERE r.venueId = :venueId
+              AND r.tenantId = :tenantId
+              AND r.resourceTypeId = :resourceTypeId
+              AND (:activeOnly = FALSE OR r.active = TRUE)
+            ORDER BY r.sortOrder ASC, r.name ASC
+            """)
+    List<Resource> findAllInVenueByType(
             @Param("venueId") UUID venueId,
             @Param("tenantId") UUID tenantId,
             @Param("resourceTypeId") UUID resourceTypeId,
             @Param("activeOnly") boolean activeOnly
     );
+
+    default List<Resource> findAllInVenue(
+            UUID venueId,
+            UUID tenantId,
+            UUID resourceTypeId,
+            boolean activeOnly
+    ) {
+        if (resourceTypeId == null) {
+            return findAllInVenueWithoutTypeFilter(venueId, tenantId, activeOnly);
+        }
+        return findAllInVenueByType(venueId, tenantId, resourceTypeId, activeOnly);
+    }
 
     Optional<Resource> findByIdAndVenueIdAndTenantId(UUID id, UUID venueId, UUID tenantId);
 
