@@ -52,6 +52,7 @@ public enum ErrorCode {
     INVALID_HOLD_TOKEN(HttpStatus.FORBIDDEN, "INVALID_HOLD_TOKEN", "Mã phiên giữ chỗ không hợp lệ"),
     HOLD_EXPIRED(HttpStatus.CONFLICT, "HOLD_EXPIRED", "Phiên giữ chỗ đã hết hạn, vui lòng chọn lại khung giờ"),
     BOOKING_ALREADY_CONFIRMED(HttpStatus.CONFLICT, "BOOKING_ALREADY_CONFIRMED", "Đơn đặt chỗ đã được xác nhận trước đó"),
+    BOOKING_ALREADY_CHECKED_IN(HttpStatus.CONFLICT, "BOOKING_ALREADY_CHECKED_IN", "Đơn đặt chỗ đã được check-in trước đó"),
     BOOKING_ALREADY_CANCELLED(HttpStatus.CONFLICT, "BOOKING_ALREADY_CANCELLED", "Đơn đặt chỗ đã được hủy trước đó"),
     INVALID_BOOKING_STATUS(HttpStatus.CONFLICT, "INVALID_BOOKING_STATUS", "Trạng thái đơn đặt chỗ không cho phép thực hiện thao tác này"),
     CANCELLATION_DEADLINE_PASSED(HttpStatus.BAD_REQUEST, "CANCELLATION_DEADLINE_PASSED", "Đã quá thời hạn hủy đơn miễn phí"),

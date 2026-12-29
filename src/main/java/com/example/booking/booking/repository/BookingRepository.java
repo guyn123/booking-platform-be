@@ -154,4 +154,41 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT b FROM Booking b WHERE b.manageTokenHash = :manageTokenHash")
     Optional<Booking> findByManageTokenHashForUpdate(@Param("manageTokenHash") String manageTokenHash);
+
+    @Query("""
+            SELECT b FROM Booking b
+            WHERE b.venueId = :venueId
+              AND b.tenantId = :tenantId
+              AND b.startAt < :rangeEnd
+              AND b.endAt > :rangeStart
+              AND b.status <> com.example.booking.booking.entity.enums.BookingStatus.EXPIRED
+              AND (
+                    b.status <> com.example.booking.booking.entity.enums.BookingStatus.HELD
+                    OR b.holdExpiresAt > :now
+              )
+            ORDER BY b.startAt ASC, b.createdAt ASC
+            """)
+    List<Booking> findDailyBookingsForVenue(
+            @Param("venueId") UUID venueId,
+            @Param("tenantId") UUID tenantId,
+            @Param("rangeStart") Instant rangeStart,
+            @Param("rangeEnd") Instant rangeEnd,
+            @Param("now") Instant now
+    );
+
+    Optional<Booking> findByCodeIgnoreCaseAndTenantId(String code, UUID tenantId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT b FROM Booking b WHERE b.id = :id AND b.tenantId = :tenantId")
+    Optional<Booking> findByIdAndTenantIdForUpdate(
+            @Param("id") UUID id,
+            @Param("tenantId") UUID tenantId
+    );
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT b FROM Booking b WHERE LOWER(b.code) = LOWER(:code) AND b.tenantId = :tenantId")
+    Optional<Booking> findByCodeIgnoreCaseAndTenantIdForUpdate(
+            @Param("code") String code,
+            @Param("tenantId") UUID tenantId
+    );
 }
