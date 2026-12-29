@@ -48,6 +48,13 @@ public enum ErrorCode {
     INVALID_BOOKING_TIME(HttpStatus.BAD_REQUEST, "INVALID_BOOKING_TIME", "Khung giờ đặt chỗ không hợp lệ"),
     OUTSIDE_OPENING_HOURS(HttpStatus.BAD_REQUEST, "OUTSIDE_OPENING_HOURS", "Khung giờ nằm ngoài giờ mở cửa của cơ sở"),
     BOOKING_POLICY_VIOLATION(HttpStatus.BAD_REQUEST, "BOOKING_POLICY_VIOLATION", "Yêu cầu đặt chỗ không đáp ứng chính sách của cơ sở"),
+    BOOKING_NOT_FOUND(HttpStatus.NOT_FOUND, "BOOKING_NOT_FOUND", "Không tìm thấy đơn đặt chỗ"),
+    INVALID_HOLD_TOKEN(HttpStatus.FORBIDDEN, "INVALID_HOLD_TOKEN", "Mã phiên giữ chỗ không hợp lệ"),
+    HOLD_EXPIRED(HttpStatus.CONFLICT, "HOLD_EXPIRED", "Phiên giữ chỗ đã hết hạn, vui lòng chọn lại khung giờ"),
+    BOOKING_ALREADY_CONFIRMED(HttpStatus.CONFLICT, "BOOKING_ALREADY_CONFIRMED", "Đơn đặt chỗ đã được xác nhận trước đó"),
+    BOOKING_ALREADY_CANCELLED(HttpStatus.CONFLICT, "BOOKING_ALREADY_CANCELLED", "Đơn đặt chỗ đã được hủy trước đó"),
+    INVALID_BOOKING_STATUS(HttpStatus.CONFLICT, "INVALID_BOOKING_STATUS", "Trạng thái đơn đặt chỗ không cho phép thực hiện thao tác này"),
+    CANCELLATION_DEADLINE_PASSED(HttpStatus.BAD_REQUEST, "CANCELLATION_DEADLINE_PASSED", "Đã quá thời hạn hủy đơn miễn phí"),
     CONCURRENT_MODIFICATION(HttpStatus.CONFLICT, "CONCURRENT_MODIFICATION", "Dữ liệu đã thay đổi ở phiên khác, vui lòng tải lại"),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "Đã xảy ra lỗi hệ thống");
 
