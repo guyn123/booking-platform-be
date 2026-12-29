@@ -34,4 +34,111 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
             @Param("confirmedStatuses") Collection<BookingStatus> confirmedStatuses,
             @Param("now") Instant now
     );
+
+    @Query("""
+            SELECT b FROM Booking b
+            WHERE b.resourceId = :resourceId
+              AND b.status = com.example.booking.booking.entity.enums.BookingStatus.HELD
+              AND b.holdExpiresAt <= :now
+              AND b.startAt < :endAt
+              AND b.endAt > :startAt
+            """)
+    List<Booking> findExpiredOverlappingHoldsForResource(
+            @Param("resourceId") UUID resourceId,
+            @Param("startAt") Instant startAt,
+            @Param("endAt") Instant endAt,
+            @Param("now") Instant now
+    );
+
+    @Query("""
+            SELECT COUNT(b) > 0 FROM Booking b
+            WHERE b.resourceId = :resourceId
+              AND b.startAt < :endAt
+              AND b.endAt > :startAt
+              AND (
+                    b.status IN :confirmedStatuses
+                    OR (b.status = com.example.booking.booking.entity.enums.BookingStatus.HELD
+                        AND b.holdExpiresAt > :now)
+              )
+            """)
+    boolean existsOverlappingOccupyingBooking(
+            @Param("resourceId") UUID resourceId,
+            @Param("startAt") Instant startAt,
+            @Param("endAt") Instant endAt,
+            @Param("confirmedStatuses") Collection<BookingStatus> confirmedStatuses,
+            @Param("now") Instant now
+    );
+
+    @Query("""
+            SELECT b FROM Booking b
+            WHERE b.status = com.example.booking.booking.entity.enums.BookingStatus.HELD
+              AND b.holdExpiresAt <= :now
+            ORDER BY b.holdExpiresAt ASC
+            """)
+    List<Booking> findExpiredHolds(@Param("now") Instant now);
+
+    @Query("""
+            SELECT b FROM Booking b
+            WHERE b.venueId = :venueId
+              AND b.customerUserId = :customerUserId
+              AND b.startAt >= :weekStart
+              AND b.startAt < :weekEnd
+              AND (
+                    b.status IN :confirmedStatuses
+                    OR (b.status = com.example.booking.booking.entity.enums.BookingStatus.HELD
+                        AND b.holdExpiresAt > :now)
+              )
+            """)
+    List<Booking> findActiveBookingsInWeekByCustomerUser(
+            @Param("venueId") UUID venueId,
+            @Param("customerUserId") UUID customerUserId,
+            @Param("weekStart") Instant weekStart,
+            @Param("weekEnd") Instant weekEnd,
+            @Param("confirmedStatuses") Collection<BookingStatus> confirmedStatuses,
+            @Param("now") Instant now
+    );
+
+    @Query("""
+            SELECT b FROM Booking b
+            WHERE b.venueId = :venueId
+              AND LOWER(b.guestEmail) = LOWER(:guestEmail)
+              AND b.startAt >= :weekStart
+              AND b.startAt < :weekEnd
+              AND (
+                    b.status IN :confirmedStatuses
+                    OR (b.status = com.example.booking.booking.entity.enums.BookingStatus.HELD
+                        AND b.holdExpiresAt > :now)
+              )
+            """)
+    List<Booking> findActiveBookingsInWeekByGuestEmail(
+            @Param("venueId") UUID venueId,
+            @Param("guestEmail") String guestEmail,
+            @Param("weekStart") Instant weekStart,
+            @Param("weekEnd") Instant weekEnd,
+            @Param("confirmedStatuses") Collection<BookingStatus> confirmedStatuses,
+            @Param("now") Instant now
+    );
+
+    @Query("""
+            SELECT b FROM Booking b
+            WHERE b.venueId = :venueId
+              AND b.guestPhone = :guestPhone
+              AND b.startAt >= :weekStart
+              AND b.startAt < :weekEnd
+              AND (
+                    b.status IN :confirmedStatuses
+                    OR (b.status = com.example.booking.booking.entity.enums.BookingStatus.HELD
+                        AND b.holdExpiresAt > :now)
+              )
+            """)
+    List<Booking> findActiveBookingsInWeekByGuestPhone(
+            @Param("venueId") UUID venueId,
+            @Param("guestPhone") String guestPhone,
+            @Param("weekStart") Instant weekStart,
+            @Param("weekEnd") Instant weekEnd,
+            @Param("confirmedStatuses") Collection<BookingStatus> confirmedStatuses,
+            @Param("now") Instant now
+    );
+
+    boolean existsByCode(String code);
 }

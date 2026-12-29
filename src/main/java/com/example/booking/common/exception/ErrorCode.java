@@ -44,6 +44,10 @@ public enum ErrorCode {
     INVALID_BOOKING_POLICY(HttpStatus.BAD_REQUEST, "INVALID_BOOKING_POLICY", "Cấu hình chính sách đặt chỗ không hợp lệ"),
     PRICING_RULE_NOT_FOUND(HttpStatus.NOT_FOUND, "PRICING_RULE_NOT_FOUND", "Không tìm thấy quy tắc giá phù hợp"),
     INVALID_PRICING_RULE(HttpStatus.BAD_REQUEST, "INVALID_PRICING_RULE", "Quy tắc giá không hợp lệ"),
+    SLOT_ALREADY_TAKEN(HttpStatus.CONFLICT, "SLOT_ALREADY_TAKEN", "Khung giờ này đã có người giữ chỗ hoặc đặt trước"),
+    INVALID_BOOKING_TIME(HttpStatus.BAD_REQUEST, "INVALID_BOOKING_TIME", "Khung giờ đặt chỗ không hợp lệ"),
+    OUTSIDE_OPENING_HOURS(HttpStatus.BAD_REQUEST, "OUTSIDE_OPENING_HOURS", "Khung giờ nằm ngoài giờ mở cửa của cơ sở"),
+    BOOKING_POLICY_VIOLATION(HttpStatus.BAD_REQUEST, "BOOKING_POLICY_VIOLATION", "Yêu cầu đặt chỗ không đáp ứng chính sách của cơ sở"),
     CONCURRENT_MODIFICATION(HttpStatus.CONFLICT, "CONCURRENT_MODIFICATION", "Dữ liệu đã thay đổi ở phiên khác, vui lòng tải lại"),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "Đã xảy ra lỗi hệ thống");
 

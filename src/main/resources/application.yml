@@ -19,3 +19,7 @@ app:
   otp:
     expiration-minutes: ${OTP_EXPIRATION_MINUTES:10}
     max-attempts: ${OTP_MAX_ATTEMPTS:5}
+  scheduling:
+    enabled: ${SCHEDULING_ENABLED:true}
+  booking:
+    hold-reaper-interval-ms: ${BOOKING_HOLD_REAPER_INTERVAL_MS:30000}

@@ -1,7 +1,9 @@
 package com.example.booking.resource.repository;
 
 import com.example.booking.resource.entity.Resource;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -50,6 +52,10 @@ public interface ResourceRepository extends JpaRepository<Resource, UUID> {
         }
         return findAllInVenueByType(venueId, tenantId, resourceTypeId, activeOnly);
     }
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT r FROM Resource r WHERE r.id = :id")
+    Optional<Resource> findByIdForUpdate(@Param("id") UUID id);
 
     Optional<Resource> findByIdAndVenueIdAndTenantId(UUID id, UUID venueId, UUID tenantId);
 
