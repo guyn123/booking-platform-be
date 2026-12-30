@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -64,4 +65,6 @@ public interface ResourceRepository extends JpaRepository<Resource, UUID> {
     boolean existsByVenueIdAndNameIgnoreCaseAndIdNot(UUID venueId, String name, UUID id);
 
     boolean existsByResourceTypeId(UUID resourceTypeId);
+
+    List<Resource> findAllByVenueIdInAndActiveTrueOrderBySortOrderAscNameAsc(Collection<UUID> venueIds);
 }

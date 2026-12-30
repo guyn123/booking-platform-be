@@ -65,4 +65,6 @@ public interface ResourceTypeRepository extends JpaRepository<ResourceType, UUID
     boolean existsByTenantIdAndCodeIgnoreCaseAndIdNot(UUID tenantId, String code, UUID id);
 
     List<ResourceType> findAllByIdIn(Collection<UUID> ids);
+
+    List<ResourceType> findAllByTenantIdIsNullAndActiveTrueOrderBySortOrderAscNameAsc();
 }
