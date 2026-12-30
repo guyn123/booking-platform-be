@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -42,6 +43,8 @@ public interface PricingRuleRepository extends JpaRepository<PricingRule, UUID> 
     }
 
     List<PricingRule> findAllByVenueIdAndActiveTrue(UUID venueId);
+
+    List<PricingRule> findAllByVenueIdInAndActiveTrue(Collection<UUID> venueIds);
 
     Optional<PricingRule> findByIdAndVenueIdAndTenantId(UUID id, UUID venueId, UUID tenantId);
 }

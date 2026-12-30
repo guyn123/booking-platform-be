@@ -40,6 +40,26 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
 
     @Query("""
             SELECT b FROM Booking b
+            WHERE b.venueId IN :venueIds
+              AND b.startAt < :rangeEnd
+              AND b.endAt > :rangeStart
+              AND (
+                    b.status IN :confirmedStatuses
+                    OR (b.status = com.example.booking.booking.entity.enums.BookingStatus.HELD
+                        AND b.holdExpiresAt > :now)
+              )
+            ORDER BY b.startAt ASC
+            """)
+    List<Booking> findOccupyingBookingsForVenues(
+            @Param("venueIds") Collection<UUID> venueIds,
+            @Param("rangeStart") Instant rangeStart,
+            @Param("rangeEnd") Instant rangeEnd,
+            @Param("confirmedStatuses") Collection<BookingStatus> confirmedStatuses,
+            @Param("now") Instant now
+    );
+
+    @Query("""
+            SELECT b FROM Booking b
             WHERE b.resourceId = :resourceId
               AND b.status = com.example.booking.booking.entity.enums.BookingStatus.HELD
               AND b.holdExpiresAt <= :now
