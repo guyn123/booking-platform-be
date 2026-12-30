@@ -12,6 +12,8 @@ import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -87,6 +89,26 @@ public class GlobalExceptionHandler {
                 .body(ApiResponse.error(
                         ErrorCode.CONCURRENT_MODIFICATION.getCode(),
                         ErrorCode.CONCURRENT_MODIFICATION.getDefaultMessage()
+                ));
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ApiResponse<Void>> handleMaxUploadSize(MaxUploadSizeExceededException ex) {
+        return ResponseEntity
+                .status(ErrorCode.INVALID_IMAGE_FILE.getStatus())
+                .body(ApiResponse.error(
+                        ErrorCode.INVALID_IMAGE_FILE.getCode(),
+                        "Dung lượng ảnh vượt quá giới hạn tối đa 5MB"
+                ));
+    }
+
+    @ExceptionHandler(MissingServletRequestPartException.class)
+    public ResponseEntity<ApiResponse<Void>> handleMissingPart(MissingServletRequestPartException ex) {
+        return ResponseEntity
+                .status(ErrorCode.VALIDATION_ERROR.getStatus())
+                .body(ApiResponse.error(
+                        ErrorCode.VALIDATION_ERROR.getCode(),
+                        "Thiếu tệp tải lên bắt buộc: " + ex.getRequestPartName()
                 ));
     }
 

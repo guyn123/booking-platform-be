@@ -1,5 +1,7 @@
 package com.example.booking.venue.dto;
 
+import com.example.booking.media.dto.VenueImageResponse;
+
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
@@ -21,6 +23,7 @@ public record PublicVenueDetailResponse(
         List<OpeningHoursResponse> openingHours,
         List<PublicResourceTypeSummary> resourceTypes,
         List<PublicResourceResponse> resources,
+        List<VenueImageResponse> images,
         Long minPricePerHour,
         Long maxPricePerHour
 ) {

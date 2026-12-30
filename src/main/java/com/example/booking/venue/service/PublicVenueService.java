@@ -4,6 +4,8 @@ import com.example.booking.booking.entity.Booking;
 import com.example.booking.booking.repository.BookingRepository;
 import com.example.booking.common.exception.AppException;
 import com.example.booking.common.exception.ErrorCode;
+import com.example.booking.media.dto.VenueImageResponse;
+import com.example.booking.media.service.VenueImageService;
 import com.example.booking.policy.entity.BookingPolicy;
 import com.example.booking.policy.repository.BookingPolicyRepository;
 import com.example.booking.pricing.dto.PriceCalculationResult;
@@ -45,6 +47,7 @@ public class PublicVenueService {
     private final BookingPolicyRepository bookingPolicyRepository;
     private final PricingRuleRepository pricingRuleRepository;
     private final BookingRepository bookingRepository;
+    private final VenueImageService venueImageService;
     private final PricingCalculatorService pricingCalculatorService;
     private final AvailabilitySlotBuilder availabilitySlotBuilder;
     private final Clock clock;
@@ -66,6 +69,13 @@ public class PublicVenueService {
         Map<UUID, ResourceType> typesById = loadResourceTypesById(activeResources);
         Map<UUID, BookingPolicy> policiesByTypeId = loadPoliciesByTypeId(venueId, tenantId);
         List<PricingRule> activeRules = pricingRuleRepository.findAllByVenueIdAndActiveTrue(venueId);
+        List<VenueImageResponse> allVenueImages = venueImageService.listPublicImagesForVenue(venueId);
+        Map<UUID, List<VenueImageResponse>> imagesByResourceId = new LinkedHashMap<>();
+        for (VenueImageResponse img : allVenueImages) {
+            if (img.resourceId() != null) {
+                imagesByResourceId.computeIfAbsent(img.resourceId(), k -> new ArrayList<>()).add(img);
+            }
+        }
 
         List<PricingRule> currentRules = activeRules.stream()
                 .filter(rule -> rule.getValidTo() == null || !rule.getValidTo().isBefore(todayInVenueZone))
@@ -116,7 +126,8 @@ public class PublicVenueService {
                     resource.getAttributes(),
                     resource.getSortOrder(),
                     range.min(),
-                    range.max()
+                    range.max(),
+                    imagesByResourceId.getOrDefault(resource.getId(), List.of())
             ));
         }
 
@@ -137,6 +148,7 @@ public class PublicVenueService {
                 openingHours,
                 resourceTypeSummaries,
                 resourceResponses,
+                allVenueImages,
                 venueMinPrice,
                 venueMaxPrice
         );
@@ -220,6 +232,13 @@ public class PublicVenueService {
                 .collect(Collectors.groupingBy(Booking::getResourceId));
 
         List<PricingRule> activeRules = pricingRuleRepository.findAllByVenueIdAndActiveTrue(venueId);
+        List<VenueImageResponse> allVenueImages = venueImageService.listPublicImagesForVenue(venueId);
+        Map<UUID, List<VenueImageResponse>> imagesByResourceId = new LinkedHashMap<>();
+        for (VenueImageResponse img : allVenueImages) {
+            if (img.resourceId() != null) {
+                imagesByResourceId.computeIfAbsent(img.resourceId(), k -> new ArrayList<>()).add(img);
+            }
+        }
 
         List<ResourceAvailabilityResponse> resourceAvailabilities = new ArrayList<>(activeResources.size());
         for (Resource resource : activeResources) {

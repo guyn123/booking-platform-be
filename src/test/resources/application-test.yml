@@ -28,3 +28,8 @@ app:
       enabled: false
     vnpay:
       enabled: false
+  storage:
+    provider: local
+    local-dir: target/test-uploads
+    max-image-size-bytes: 5242880
+    max-images-per-venue: 30

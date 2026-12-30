@@ -8,6 +8,10 @@ spring:
     properties:
       hibernate:
         format_sql: true
+  servlet:
+    multipart:
+      max-file-size: 6MB
+      max-request-size: 10MB
 
 app:
   cors:
@@ -41,3 +45,8 @@ app:
       hash-secret: ${VNPAY_HASH_SECRET:}
       return-url: ${VNPAY_RETURN_URL:http://localhost:3000/thanh-toan/ket-qua}
       version: ${VNPAY_VERSION:2.1.0}
+  storage:
+    provider: ${STORAGE_PROVIDER:local}
+    local-dir: ${STORAGE_LOCAL_DIR:uploads}
+    max-image-size-bytes: ${STORAGE_MAX_IMAGE_SIZE_BYTES:5242880}
+    max-images-per-venue: ${STORAGE_MAX_IMAGES_PER_VENUE:30}

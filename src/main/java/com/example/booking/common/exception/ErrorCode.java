@@ -76,6 +76,10 @@ public enum ErrorCode {
     INVITATION_ALREADY_PENDING(HttpStatus.CONFLICT, "INVITATION_ALREADY_PENDING", "Email này đang có lời mời nhân viên chưa hết hạn"),
     STAFF_EMAIL_CONFLICT(HttpStatus.CONFLICT, "STAFF_EMAIL_CONFLICT", "Email này đã thuộc tổ chức hoặc không thể gắn làm nhân viên"),
     STAFF_NOT_FOUND(HttpStatus.NOT_FOUND, "STAFF_NOT_FOUND", "Không tìm thấy nhân viên thuộc tổ chức của bạn"),
+    IMAGE_NOT_FOUND(HttpStatus.NOT_FOUND, "IMAGE_NOT_FOUND", "Không tìm thấy hình ảnh"),
+    INVALID_IMAGE_FILE(HttpStatus.BAD_REQUEST, "INVALID_IMAGE_FILE", "File ảnh không hợp lệ; chỉ hỗ trợ JPEG, PNG hoặc WebP tối đa 5MB"),
+    IMAGE_LIMIT_EXCEEDED(HttpStatus.BAD_REQUEST, "IMAGE_LIMIT_EXCEEDED", "Cơ sở đã đạt giới hạn số lượng hình ảnh tối đa"),
+    IMAGE_STORAGE_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "IMAGE_STORAGE_ERROR", "Không thể lưu trữ hoặc đọc file hình ảnh"),
     CONCURRENT_MODIFICATION(HttpStatus.CONFLICT, "CONCURRENT_MODIFICATION", "Dữ liệu đã thay đổi ở phiên khác, vui lòng tải lại"),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "Đã xảy ra lỗi hệ thống");
 
