@@ -75,8 +75,8 @@ public class PricingRuleService {
         return rules.stream()
                 .map(rule -> PricingRuleResponse.from(
                         rule,
-                        typesById.get(rule.getResourceTypeId()),
-                        resourcesById.get(rule.getResourceId())
+                        rule.getResourceTypeId() == null ? null : typesById.get(rule.getResourceTypeId()),
+                        rule.getResourceId() == null ? null : resourcesById.get(rule.getResourceId())
                 ))
                 .toList();
     }
