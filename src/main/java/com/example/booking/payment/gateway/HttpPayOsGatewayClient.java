@@ -35,8 +35,9 @@ public class HttpPayOsGatewayClient implements PayOsGatewayClient {
     public HttpPayOsGatewayClient(PayOsProperties properties, ObjectMapper objectMapper) {
         this.properties = properties;
         this.objectMapper = objectMapper;
-        int connectMs = properties.connectTimeoutMs() > 0 ? properties.connectTimeoutMs() : 5000;
+        int connectMs = properties.connectTimeoutMs() > 0 ? properties.connectTimeoutMs() : 15000;
         this.httpClient = HttpClient.newBuilder()
+                .version(HttpClient.Version.HTTP_1_1)
                 .connectTimeout(Duration.ofMillis(connectMs))
                 .build();
     }
@@ -82,7 +83,7 @@ public class HttpPayOsGatewayClient implements PayOsGatewayClient {
         body.put("signature", signature);
 
         String endpoint = stripTrailingSlash(properties.baseUrl().trim()) + "/v2/payment-requests";
-        int readMs = properties.readTimeoutMs() > 0 ? properties.readTimeoutMs() : 10000;
+        int readMs = properties.readTimeoutMs() > 0 ? properties.readTimeoutMs() : 20000;
 
         try {
             String jsonBody = objectMapper.writeValueAsString(body);
