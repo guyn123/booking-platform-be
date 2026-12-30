@@ -56,6 +56,13 @@ public enum ErrorCode {
     BOOKING_ALREADY_CANCELLED(HttpStatus.CONFLICT, "BOOKING_ALREADY_CANCELLED", "Đơn đặt chỗ đã được hủy trước đó"),
     INVALID_BOOKING_STATUS(HttpStatus.CONFLICT, "INVALID_BOOKING_STATUS", "Trạng thái đơn đặt chỗ không cho phép thực hiện thao tác này"),
     CANCELLATION_DEADLINE_PASSED(HttpStatus.BAD_REQUEST, "CANCELLATION_DEADLINE_PASSED", "Đã quá thời hạn hủy đơn miễn phí"),
+    VENUE_BANK_NOT_CONFIGURED(HttpStatus.BAD_REQUEST, "VENUE_BANK_NOT_CONFIGURED", "Cơ sở chưa cấu hình tài khoản ngân hàng nhận thanh toán"),
+    INVALID_BANK_ACCOUNT(HttpStatus.BAD_REQUEST, "INVALID_BANK_ACCOUNT", "Thông tin tài khoản ngân hàng không hợp lệ"),
+    PAYMENT_NOT_FOUND(HttpStatus.NOT_FOUND, "PAYMENT_NOT_FOUND", "Không tìm thấy giao dịch thanh toán"),
+    INVALID_PAYMENT_AMOUNT(HttpStatus.BAD_REQUEST, "INVALID_PAYMENT_AMOUNT", "Số tiền thanh toán không hợp lệ"),
+    INVALID_PAYMENT_METHOD(HttpStatus.BAD_REQUEST, "INVALID_PAYMENT_METHOD", "Phương thức thanh toán không hợp lệ cho giao dịch này"),
+    PAYMENT_METHOD_NOT_CONFIGURED(HttpStatus.BAD_REQUEST, "PAYMENT_METHOD_NOT_CONFIGURED", "Cổng thanh toán chưa được cấu hình trên hệ thống"),
+    PAYMENT_PROVIDER_ERROR(HttpStatus.BAD_GATEWAY, "PAYMENT_PROVIDER_ERROR", "Không thể khởi tạo giao dịch với cổng thanh toán, vui lòng thử lại"),
     CONCURRENT_MODIFICATION(HttpStatus.CONFLICT, "CONCURRENT_MODIFICATION", "Dữ liệu đã thay đổi ở phiên khác, vui lòng tải lại"),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "Đã xảy ra lỗi hệ thống");
 

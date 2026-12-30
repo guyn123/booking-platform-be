@@ -23,3 +23,8 @@ app:
     max-attempts: 5
   scheduling:
     enabled: false
+  payment:
+    payos:
+      enabled: false
+    vnpay:
+      enabled: false

@@ -306,6 +306,112 @@ class TenantVenueIntegrationTest {
                 .andExpect(jsonPath("$.code").value("CONCURRENT_MODIFICATION"));
     }
 
+    @Test
+    void bankAccountConfig_supportsCrudNormalizationTenantIsolationAndOptimisticLock() throws Exception {
+        String ownerAToken = registerOnboardAndGetOwnerToken("bank-a@fitzone.vn", "Owner Bank A", "FitZone Bank A");
+        String ownerBToken = registerOnboardAndGetOwnerToken("bank-b@fitzone.vn", "Owner Bank B", "FitZone Bank B");
+
+        MvcResult created = mockMvc.perform(post("/api/v1/owner/venues")
+                        .header("Authorization", "Bearer " + ownerAToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "slug": "fitzone-bank-test",
+                                  "name": "FitZone Bank Test",
+                                  "address": "123 Nguyễn Trãi",
+                                  "city": "Hà Nội"
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.bankConfigured").value(false))
+                .andReturn();
+
+        String venueId = objectMapper
+                .readTree(created.getResponse().getContentAsString())
+                .path("data").path("id").asText();
+
+        // 1. Initial GET shows unconfigured bank account
+        mockMvc.perform(get("/api/v1/owner/venues/" + venueId + "/bank-account")
+                        .header("Authorization", "Bearer " + ownerAToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.configured").value(false))
+                .andExpect(jsonPath("$.data.bankBin").isEmpty());
+
+        // 2. Owner A configures MB Bank account with spaces & lowercase name -> normalized
+        MvcResult updated = mockMvc.perform(put("/api/v1/owner/venues/" + venueId + "/bank-account")
+                        .header("Authorization", "Bearer " + ownerAToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "bankBin": "970422",
+                                  "bankAccountNo": "4620 0549 2005",
+                                  "bankAccountName": "le anh quan",
+                                  "version": 0
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.configured").value(true))
+                .andExpect(jsonPath("$.data.bankBin").value("970422"))
+                .andExpect(jsonPath("$.data.bankShortName").value("MB"))
+                .andExpect(jsonPath("$.data.bankAccountNo").value("462005492005"))
+                .andExpect(jsonPath("$.data.bankAccountName").value("LE ANH QUAN"))
+                .andExpect(jsonPath("$.data.version").value(1))
+                .andReturn();
+
+        long currentVersion = objectMapper
+                .readTree(updated.getResponse().getContentAsString())
+                .path("data").path("version").asLong();
+
+        // 3. Venue detail also reflects bankConfigured = true
+        mockMvc.perform(get("/api/v1/owner/venues/" + venueId)
+                        .header("Authorization", "Bearer " + ownerAToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.bankConfigured").value(true))
+                .andExpect(jsonPath("$.data.bankBin").value("970422"))
+                .andExpect(jsonPath("$.data.bankAccountNo").value("462005492005"));
+
+        // 4. Owner B (different tenant) cannot view or modify Owner A's bank account
+        mockMvc.perform(get("/api/v1/owner/venues/" + venueId + "/bank-account")
+                        .header("Authorization", "Bearer " + ownerBToken))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("VENUE_NOT_FOUND"));
+
+        mockMvc.perform(put("/api/v1/owner/venues/" + venueId + "/bank-account")
+                        .header("Authorization", "Bearer " + ownerBToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "bankBin": "970436",
+                                  "bankAccountNo": "9999999999",
+                                  "bankAccountName": "ATTACKER"
+                                }
+                                """))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("VENUE_NOT_FOUND"));
+
+        // 5. Invalid BIN rejected with 400
+        mockMvc.perform(put("/api/v1/owner/venues/" + venueId + "/bank-account")
+                        .header("Authorization", "Bearer " + ownerAToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "bankBin": "ABC",
+                                  "bankAccountNo": "462005492005",
+                                  "bankAccountName": "LE ANH QUAN",
+                                  "version": %d
+                                }
+                                """.formatted(currentVersion)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+
+        // 6. DELETE clears bank config cleanly
+        mockMvc.perform(delete("/api/v1/owner/venues/" + venueId + "/bank-account")
+                        .header("Authorization", "Bearer " + ownerAToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.configured").value(false))
+                .andExpect(jsonPath("$.data.bankBin").isEmpty());
+    }
+
     private record Tokens(String accessToken, String refreshToken) {
     }
 

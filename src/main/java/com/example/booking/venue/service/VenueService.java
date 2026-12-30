@@ -25,6 +25,8 @@ import java.util.stream.Collectors;
 public class VenueService {
 
     private static final Pattern SLUG_PATTERN = Pattern.compile("^[a-z0-9]+(-[a-z0-9]+)*$");
+    private static final Pattern BANK_BIN_PATTERN = Pattern.compile("^\\d{6}$");
+    private static final Pattern BANK_ACCOUNT_NO_PATTERN = Pattern.compile("^[A-Za-z0-9]{4,32}$");
     private static final BigDecimal MIN_LAT = new BigDecimal("-90");
     private static final BigDecimal MAX_LAT = new BigDecimal("90");
     private static final BigDecimal MIN_LNG = new BigDecimal("-180");
@@ -198,6 +200,87 @@ public class VenueService {
                 ? venueRepository.existsBySlugIgnoreCase(normalized)
                 : venueRepository.existsBySlugIgnoreCaseAndIdNot(normalized, excludeVenueId);
         return new SlugCheckResponse(normalized, true, !taken);
+    }
+
+    @Transactional(readOnly = true)
+    public VenueBankAccountResponse getBankAccount(UUID tenantId, UUID venueId) {
+        UUID validTenantId = requireTenantId(tenantId);
+        Venue venue = requireVenueInTenant(venueId, validTenantId);
+        return VenueBankAccountResponse.from(venue);
+    }
+
+    @Transactional
+    public VenueBankAccountResponse updateBankAccount(
+            UUID tenantId,
+            UUID venueId,
+            UpdateVenueBankAccountRequest request
+    ) {
+        UUID validTenantId = requireTenantId(tenantId);
+        Venue venue = requireVenueInTenant(venueId, validTenantId);
+
+        if (request.version() != null && !Objects.equals(request.version(), venue.getVersion())) {
+            throw new AppException(ErrorCode.CONCURRENT_MODIFICATION);
+        }
+
+        String normalizedBin = normalizeBankBin(request.bankBin());
+        String normalizedAccountNo = normalizeBankAccountNo(request.bankAccountNo());
+        String normalizedAccountName = normalizeBankAccountName(request.bankAccountName());
+
+        venue.setBankBin(normalizedBin);
+        venue.setBankAccountNo(normalizedAccountNo);
+        venue.setBankAccountName(normalizedAccountName);
+
+        Venue saved = venueRepository.saveAndFlush(venue);
+        return VenueBankAccountResponse.from(saved);
+    }
+
+    @Transactional
+    public VenueBankAccountResponse clearBankAccount(UUID tenantId, UUID venueId) {
+        UUID validTenantId = requireTenantId(tenantId);
+        Venue venue = requireVenueInTenant(venueId, validTenantId);
+
+        venue.setBankBin(null);
+        venue.setBankAccountNo(null);
+        venue.setBankAccountName(null);
+
+        Venue saved = venueRepository.saveAndFlush(venue);
+        return VenueBankAccountResponse.from(saved);
+    }
+
+    private String normalizeBankBin(String rawBin) {
+        String trimmed = trimToNull(rawBin);
+        if (trimmed == null || !BANK_BIN_PATTERN.matcher(trimmed).matches()) {
+            throw new AppException(
+                    ErrorCode.INVALID_BANK_ACCOUNT,
+                    "Mã BIN ngân hàng phải gồm đúng 6 chữ số (chuẩn Napas)"
+            );
+        }
+        return trimmed;
+    }
+
+    private String normalizeBankAccountNo(String rawAccountNo) {
+        if (rawAccountNo == null) {
+            throw new AppException(ErrorCode.INVALID_BANK_ACCOUNT, "Số tài khoản ngân hàng không được để trống");
+        }
+        String compact = rawAccountNo.replaceAll("\\s+", "").trim();
+        if (!BANK_ACCOUNT_NO_PATTERN.matcher(compact).matches()) {
+            throw new AppException(
+                    ErrorCode.INVALID_BANK_ACCOUNT,
+                    "Số tài khoản ngân hàng phải gồm 4–32 ký tự chữ hoặc số"
+            );
+        }
+        return compact.toUpperCase(Locale.ROOT);
+    }
+
+    private String normalizeBankAccountName(String rawAccountName) {
+        String trimmed = trimToNull(rawAccountName);
+        if (trimmed == null || trimmed.length() < 2 || trimmed.length() > 100) {
+            throw new AppException(
+                    ErrorCode.INVALID_BANK_ACCOUNT,
+                    "Tên chủ tài khoản phải từ 2 đến 100 ký tự"
+            );
+        }
+        return trimmed.replaceAll("\\s+", " ").toUpperCase(Locale.ROOT);
     }
 
     private UUID requireTenantId(UUID tenantId) {

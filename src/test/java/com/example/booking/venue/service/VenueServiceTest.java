@@ -227,4 +227,101 @@ class VenueServiceTest {
         assertThat(venues.get(1).openingHours()).isEmpty();
         verify(openingHoursRepository).findAllByTenantIdOrderByVenueIdAscDayOfWeekAsc(tenantId);
     }
+
+    @Test
+    void updateBankAccount_validVietnamBank_normalizesAndSaves() {
+        UUID tenantId = UUID.randomUUID();
+        UUID venueId = UUID.randomUUID();
+        Venue existing = Venue.builder()
+                .id(venueId)
+                .tenantId(tenantId)
+                .slug("fitzone-bank")
+                .name("FitZone")
+                .address("123 NT")
+                .city("Hà Nội")
+                .version(2L)
+                .status(VenueStatus.ACTIVE)
+                .build();
+        when(venueRepository.findByIdAndTenantId(venueId, tenantId)).thenReturn(Optional.of(existing));
+        when(venueRepository.saveAndFlush(any(Venue.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        UpdateVenueBankAccountRequest req = new UpdateVenueBankAccountRequest(
+                "970422",
+                "4620 0549 2005",
+                "  le anh quan ",
+                2L
+        );
+
+        VenueBankAccountResponse res = venueService.updateBankAccount(tenantId, venueId, req);
+
+        assertThat(res.venueId()).isEqualTo(venueId);
+        assertThat(res.bankBin()).isEqualTo("970422");
+        assertThat(res.bankShortName()).isEqualTo("MB");
+        assertThat(res.bankAccountNo()).isEqualTo("462005492005");
+        assertThat(res.bankAccountName()).isEqualTo("LE ANH QUAN");
+        assertThat(res.configured()).isTrue();
+    }
+
+    @Test
+    void updateBankAccount_invalidBankBin_throwsInvalidBankAccount() {
+        UUID tenantId = UUID.randomUUID();
+        UUID venueId = UUID.randomUUID();
+        Venue existing = Venue.builder().id(venueId).tenantId(tenantId).slug("fitzone-bank").version(0L).build();
+        when(venueRepository.findByIdAndTenantId(venueId, tenantId)).thenReturn(Optional.of(existing));
+
+        UpdateVenueBankAccountRequest req = new UpdateVenueBankAccountRequest(
+                "12345",
+                "462005492005",
+                "LE ANH QUAN",
+                0L
+        );
+
+        assertThatThrownBy(() -> venueService.updateBankAccount(tenantId, venueId, req))
+                .isInstanceOf(AppException.class)
+                .extracting(e -> ((AppException) e).getErrorCode())
+                .isEqualTo(ErrorCode.INVALID_BANK_ACCOUNT);
+    }
+
+    @Test
+    void updateBankAccount_staleVersion_throwsConcurrentModification() {
+        UUID tenantId = UUID.randomUUID();
+        UUID venueId = UUID.randomUUID();
+        Venue existing = Venue.builder().id(venueId).tenantId(tenantId).slug("fitzone-bank").version(4L).build();
+        when(venueRepository.findByIdAndTenantId(venueId, tenantId)).thenReturn(Optional.of(existing));
+
+        UpdateVenueBankAccountRequest req = new UpdateVenueBankAccountRequest(
+                "970422",
+                "462005492005",
+                "LE ANH QUAN",
+                1L
+        );
+
+        assertThatThrownBy(() -> venueService.updateBankAccount(tenantId, venueId, req))
+                .isInstanceOf(AppException.class)
+                .extracting(e -> ((AppException) e).getErrorCode())
+                .isEqualTo(ErrorCode.CONCURRENT_MODIFICATION);
+    }
+
+    @Test
+    void clearBankAccount_clearsBankFieldsIdempotently() {
+        UUID tenantId = UUID.randomUUID();
+        UUID venueId = UUID.randomUUID();
+        Venue existing = Venue.builder()
+                .id(venueId)
+                .tenantId(tenantId)
+                .slug("fitzone-bank")
+                .bankBin("970422")
+                .bankAccountNo("462005492005")
+                .bankAccountName("LE ANH QUAN")
+                .build();
+        when(venueRepository.findByIdAndTenantId(venueId, tenantId)).thenReturn(Optional.of(existing));
+        when(venueRepository.saveAndFlush(any(Venue.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        VenueBankAccountResponse res = venueService.clearBankAccount(tenantId, venueId);
+
+        assertThat(res.configured()).isFalse();
+        assertThat(res.bankBin()).isNull();
+        assertThat(res.bankAccountNo()).isNull();
+        assertThat(res.bankAccountName()).isNull();
+    }
 }

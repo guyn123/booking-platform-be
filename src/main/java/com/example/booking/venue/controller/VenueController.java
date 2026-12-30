@@ -79,4 +79,28 @@ public class VenueController {
         );
         return ApiResponse.ok("Cập nhật giờ mở cửa thành công", hours);
     }
+
+    @GetMapping("/{venueId}/bank-account")
+    public ApiResponse<VenueBankAccountResponse> getBankAccount(@PathVariable UUID venueId) {
+        return ApiResponse.ok(venueService.getBankAccount(SecurityUtils.getCurrentTenantId(), venueId));
+    }
+
+    @PutMapping("/{venueId}/bank-account")
+    public ApiResponse<VenueBankAccountResponse> updateBankAccount(
+            @PathVariable UUID venueId,
+            @Valid @RequestBody UpdateVenueBankAccountRequest request
+    ) {
+        VenueBankAccountResponse updated = venueService.updateBankAccount(
+                SecurityUtils.getCurrentTenantId(), venueId, request
+        );
+        return ApiResponse.ok("Cập nhật tài khoản ngân hàng thành công", updated);
+    }
+
+    @DeleteMapping("/{venueId}/bank-account")
+    public ApiResponse<VenueBankAccountResponse> clearBankAccount(@PathVariable UUID venueId) {
+        VenueBankAccountResponse cleared = venueService.clearBankAccount(
+                SecurityUtils.getCurrentTenantId(), venueId
+        );
+        return ApiResponse.ok("Đã gỡ cấu hình tài khoản ngân hàng", cleared);
+    }
 }
