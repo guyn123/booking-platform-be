@@ -213,4 +213,15 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
             @Param("code") String code,
             @Param("tenantId") UUID tenantId
     );
+
+    List<Booking> findAllByCustomerUserIdOrderByStartAtDescCreatedAtDesc(UUID customerUserId);
+
+    Optional<Booking> findByIdAndCustomerUserId(UUID id, UUID customerUserId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT b FROM Booking b WHERE b.id = :id AND b.customerUserId = :customerUserId")
+    Optional<Booking> findByIdAndCustomerUserIdForUpdate(
+            @Param("id") UUID id,
+            @Param("customerUserId") UUID customerUserId
+    );
 }
