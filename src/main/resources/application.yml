@@ -23,3 +23,21 @@ app:
     enabled: ${SCHEDULING_ENABLED:true}
   booking:
     hold-reaper-interval-ms: ${BOOKING_HOLD_REAPER_INTERVAL_MS:30000}
+  payment:
+    payos:
+      enabled: ${PAYOS_ENABLED:true}
+      base-url: ${PAYOS_BASE_URL:https://api-merchant.payos.vn}
+      client-id: ${PAYOS_CLIENT_ID:}
+      api-key: ${PAYOS_API_KEY:}
+      checksum-key: ${PAYOS_CHECKSUM_KEY:}
+      return-url: ${PAYOS_RETURN_URL:http://localhost:3000/thanh-toan/ket-qua}
+      cancel-url: ${PAYOS_CANCEL_URL:http://localhost:3000/thanh-toan/ket-qua}
+      connect-timeout-ms: ${PAYOS_CONNECT_TIMEOUT_MS:5000}
+      read-timeout-ms: ${PAYOS_READ_TIMEOUT_MS:10000}
+    vnpay:
+      enabled: ${VNPAY_ENABLED:false}
+      payment-url: ${VNPAY_PAYMENT_URL:https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}
+      tmn-code: ${VNPAY_TMN_CODE:}
+      hash-secret: ${VNPAY_HASH_SECRET:}
+      return-url: ${VNPAY_RETURN_URL:http://localhost:3000/thanh-toan/ket-qua}
+      version: ${VNPAY_VERSION:2.1.0}

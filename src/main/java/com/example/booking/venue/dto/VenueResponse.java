@@ -1,5 +1,6 @@
 package com.example.booking.venue.dto;
 
+import com.example.booking.payment.util.VietnamBankCatalog;
 import com.example.booking.venue.entity.Venue;
 import com.example.booking.venue.entity.VenueOpeningHours;
 import com.example.booking.venue.entity.enums.VenueStatus;
@@ -25,6 +26,11 @@ public record VenueResponse(
         String contactEmail,
         String timezone,
         VenueStatus status,
+        String bankBin,
+        String bankShortName,
+        String bankAccountNo,
+        String bankAccountName,
+        boolean bankConfigured,
         long version,
         List<OpeningHoursResponse> openingHours,
         Instant createdAt,
@@ -50,6 +56,11 @@ public record VenueResponse(
                 venue.getContactEmail(),
                 venue.getTimezone(),
                 venue.getStatus(),
+                venue.getBankBin(),
+                VietnamBankCatalog.resolveShortName(venue.getBankBin()),
+                venue.getBankAccountNo(),
+                venue.getBankAccountName(),
+                VenueBankAccountResponse.isBankConfigured(venue),
                 venue.getVersion(),
                 mappedHours,
                 venue.getCreatedAt(),

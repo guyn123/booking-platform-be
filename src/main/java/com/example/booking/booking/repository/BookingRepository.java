@@ -178,6 +178,8 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
 
     Optional<Booking> findByCodeIgnoreCaseAndTenantId(String code, UUID tenantId);
 
+    Optional<Booking> findByIdAndTenantId(UUID id, UUID tenantId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT b FROM Booking b WHERE b.id = :id AND b.tenantId = :tenantId")
     Optional<Booking> findByIdAndTenantIdForUpdate(
