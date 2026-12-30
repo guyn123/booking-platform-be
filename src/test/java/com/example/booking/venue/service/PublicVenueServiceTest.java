@@ -3,6 +3,7 @@ package com.example.booking.venue.service;
 import com.example.booking.booking.repository.BookingRepository;
 import com.example.booking.common.exception.AppException;
 import com.example.booking.common.exception.ErrorCode;
+import com.example.booking.media.service.VenueImageService;
 import com.example.booking.policy.entity.BookingPolicy;
 import com.example.booking.policy.repository.BookingPolicyRepository;
 import com.example.booking.pricing.dto.PriceCalculationResult;
@@ -62,6 +63,8 @@ class PublicVenueServiceTest {
     private PricingRuleRepository pricingRuleRepository;
     @Mock
     private BookingRepository bookingRepository;
+    @Mock
+    private VenueImageService venueImageService;
 
     private PublicVenueService publicVenueService;
     private Clock fixedClock;
@@ -92,6 +95,7 @@ class PublicVenueServiceTest {
                 bookingPolicyRepository,
                 pricingRuleRepository,
                 bookingRepository,
+                venueImageService,
                 pricingCalculator,
                 slotBuilder,
                 fixedClock
@@ -201,6 +205,7 @@ class PublicVenueServiceTest {
                                 .pricePerHour(120_000L).active(true).build()
                 ));
 
+        when(venueImageService.listPublicImagesForVenue(venueId)).thenReturn(List.of());
         PublicVenueDetailResponse detail = publicVenueService.getPublicVenueBySlug("fitzone-nguyen-trai");
 
         assertThat(detail.slug()).isEqualTo("fitzone-nguyen-trai");
