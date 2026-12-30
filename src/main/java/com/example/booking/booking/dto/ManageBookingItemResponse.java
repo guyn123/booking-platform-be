@@ -3,6 +3,7 @@ package com.example.booking.booking.dto;
 import com.example.booking.booking.entity.enums.BookingSource;
 import com.example.booking.booking.entity.enums.BookingStatus;
 import com.example.booking.booking.entity.enums.CancelledBy;
+import com.example.booking.customerflag.dto.CustomerFlagSummary;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -34,6 +35,7 @@ public record ManageBookingItemResponse(
         long depositRequired,
         long netPaid,
         String paymentStatus,
+        CustomerFlagSummary customerFlag,
         Instant holdExpiresAt,
         Instant confirmedAt,
         Instant checkedInAt,

@@ -1,6 +1,7 @@
 package com.example.booking.booking.service;
 
 import com.example.booking.auth.entity.enums.UserRole;
+import com.example.booking.auth.repository.AppUserRepository;
 import com.example.booking.booking.dto.CreateStaffBookingRequest;
 import com.example.booking.booking.dto.ManageBookingItemResponse;
 import com.example.booking.booking.dto.ManageCancelBookingRequest;
@@ -15,6 +16,7 @@ import com.example.booking.booking.repository.BookingEventRepository;
 import com.example.booking.booking.repository.BookingRepository;
 import com.example.booking.common.exception.AppException;
 import com.example.booking.common.exception.ErrorCode;
+import com.example.booking.customerflag.service.CustomerFlagService;
 import com.example.booking.notification.entity.EmailOutbox;
 import com.example.booking.notification.repository.EmailOutboxRepository;
 import com.example.booking.payment.repository.BookingPaymentSummaryRepository;
@@ -74,6 +76,10 @@ class ManageBookingServiceTest {
     private EmailOutboxRepository emailOutboxRepository;
     @Mock
     private BookingPaymentSummaryRepository bookingPaymentSummaryRepository;
+    @Mock
+    private CustomerFlagService customerFlagService;
+    @Mock
+    private AppUserRepository appUserRepository;
 
     private ManageBookingService service;
     private Instant fixedNow;
@@ -103,9 +109,14 @@ class ManageBookingServiceTest {
                 bookingEventRepository,
                 emailOutboxRepository,
                 bookingPaymentSummaryRepository,
+                customerFlagService,
+                appUserRepository,
                 new PricingCalculatorService(),
                 Clock.fixed(fixedNow, ZoneOffset.UTC)
         );
+        lenient().when(customerFlagService.evaluateForTenant(any(), any(), any()))
+                .thenReturn(CustomerFlagService.CustomerFlagEvaluation.none());
+        lenient().when(customerFlagService.findAllForTenant(any())).thenReturn(List.of());
 
         tenantId = UUID.randomUUID();
         staffUserId = UUID.randomUUID();

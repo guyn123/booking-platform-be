@@ -6,11 +6,13 @@ import com.example.booking.booking.entity.Booking;
 import com.example.booking.booking.entity.BookingEvent;
 import com.example.booking.booking.entity.enums.BookingActorType;
 import com.example.booking.booking.entity.enums.BookingStatus;
+import com.example.booking.booking.entity.enums.CancelledBy;
 import com.example.booking.booking.repository.BookingEventRepository;
 import com.example.booking.booking.repository.BookingRepository;
 import com.example.booking.common.exception.AppException;
 import com.example.booking.common.exception.ErrorCode;
 import com.example.booking.common.util.HashUtils;
+import com.example.booking.customerflag.service.CustomerFlagService;
 import com.example.booking.payment.config.PayOsProperties;
 import com.example.booking.payment.config.VnPayProperties;
 import com.example.booking.payment.dto.CreateManagePaymentRequest;
@@ -61,6 +63,7 @@ public class PaymentInitService {
     private final ResourceRepository resourceRepository;
     private final AppUserRepository appUserRepository;
     private final PaymentRepository paymentRepository;
+    private final CustomerFlagService customerFlagService;
     private final PayOsGatewayClient payOsGatewayClient;
     private final PayOsProperties payOsProperties;
     private final VnPayProperties vnPayProperties;
@@ -84,6 +87,35 @@ public class PaymentInitService {
                 .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND));
 
         applyAndValidateGuestContact(booking, resource, request, authenticatedUserId);
+
+        CustomerFlagService.CustomerFlagEvaluation flagEval = customerFlagService.evaluateForTenant(
+                booking.getTenantId(), booking.getGuestEmail(), booking.getGuestPhone()
+        );
+        if (flagEval.isBlocked()) {
+            booking.setStatus(BookingStatus.CANCELLED);
+            booking.setCancelledAt(now);
+            booking.setCancelledBy(CancelledBy.SYSTEM);
+            booking.setCancelReason("CUSTOMER_BLOCKED");
+            booking.setHoldTokenHash(null);
+            booking.setHoldExpiresAt(null);
+            bookingRepository.saveAndFlush(booking);
+            bookingEventRepository.save(BookingEvent.builder()
+                    .tenantId(booking.getTenantId())
+                    .bookingId(booking.getId())
+                    .eventType("BOOKING_BLOCKED_CANCELLED")
+                    .fromStatus(BookingStatus.HELD.name())
+                    .toStatus(BookingStatus.CANCELLED.name())
+                    .actorType(BookingActorType.SYSTEM)
+                    .actorUserId(null)
+                    .detail(Map.of("reason", "CUSTOMER_BLOCKED", "cancelledAt", now.toString()))
+                    .createdAt(now)
+                    .build());
+            throw new AppException(ErrorCode.CUSTOMER_BLOCKED);
+        }
+        if (flagEval.requiresDeposit() && booking.getDepositRequired() == 0 && booking.getPriceTotal() > 0) {
+            booking.setDepositRequired(flagEval.resolveEffectiveDeposit(booking.getPriceTotal(), 0L));
+            bookingRepository.saveAndFlush(booking);
+        }
 
         PaymentKind kind = request.kind() != null
                 ? request.kind()

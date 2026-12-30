@@ -16,6 +16,7 @@ import com.example.booking.booking.repository.BookingRepository;
 import com.example.booking.common.exception.AppException;
 import com.example.booking.common.exception.ErrorCode;
 import com.example.booking.common.util.HashUtils;
+import com.example.booking.customerflag.service.CustomerFlagService;
 import com.example.booking.notification.entity.EmailOutbox;
 import com.example.booking.notification.entity.enums.EmailStatus;
 import com.example.booking.notification.repository.EmailOutboxRepository;
@@ -55,6 +56,7 @@ public class BookingConfirmManageService {
     private final AppUserRepository appUserRepository;
     private final EmailOutboxRepository emailOutboxRepository;
     private final BookingPaymentSummaryRepository bookingPaymentSummaryRepository;
+    private final CustomerFlagService customerFlagService;
     private final Clock clock;
 
     @Transactional(noRollbackFor = AppException.class)
@@ -89,19 +91,6 @@ public class BookingConfirmManageService {
                 && authenticatedUserId != null
                 && !booking.getCustomerUserId().equals(authenticatedUserId)) {
             throw new AppException(ErrorCode.FORBIDDEN, "Bạn không có quyền xác nhận phiên giữ chỗ này");
-        }
-
-        if (booking.getDepositRequired() > 0) {
-            BookingPaymentSummary paymentSummary = loadPaymentSummary(booking);
-            if (paymentSummary.netPaid() < booking.getDepositRequired()) {
-                throw new AppException(
-                        ErrorCode.DEPOSIT_PAYMENT_REQUIRED,
-                        String.format(
-                                "Đơn đặt chỗ yêu cầu thanh toán cọc %,d VNĐ trước khi xác nhận",
-                                booking.getDepositRequired()
-                        )
-                );
-            }
         }
 
         BookingContext ctx = loadBookingContext(booking);
@@ -159,8 +148,13 @@ public class BookingConfirmManageService {
             }
         }
 
-        String rawManageToken = HashUtils.generateSecureToken();
-        String manageTokenHash = HashUtils.sha256Hex(rawManageToken);
+        CustomerFlagService.CustomerFlagEvaluation flagEval = customerFlagService.evaluateForTenant(
+                booking.getTenantId(), effectiveEmail, effectivePhone
+        );
+        if (flagEval.isBlocked()) {
+            cancelBlockedHold(booking, now);
+            throw new AppException(ErrorCode.CUSTOMER_BLOCKED);
+        }
 
         booking.setCustomerUserId(effectiveCustomerId);
         booking.setGuestName(effectiveName);
@@ -173,6 +167,32 @@ public class BookingConfirmManageService {
         if (trimToNull(request.note()) != null) {
             booking.setNote(trimToNull(request.note()));
         }
+
+        boolean upgradedByFlag = false;
+        if (flagEval.requiresDeposit() && booking.getDepositRequired() == 0 && booking.getPriceTotal() > 0) {
+            booking.setDepositRequired(flagEval.resolveEffectiveDeposit(booking.getPriceTotal(), 0L));
+            bookingRepository.saveAndFlush(booking);
+            upgradedByFlag = true;
+        }
+
+        if (booking.getDepositRequired() > 0) {
+            BookingPaymentSummary paymentSummary = loadPaymentSummary(booking);
+            if (paymentSummary.netPaid() < booking.getDepositRequired()) {
+                String msg = upgradedByFlag
+                        ? String.format(
+                                "Tài khoản/SĐT này cần thanh toán cọc bắt buộc %,d VNĐ trước khi xác nhận đơn",
+                                booking.getDepositRequired()
+                        )
+                        : String.format(
+                                "Đơn đặt chỗ yêu cầu thanh toán cọc %,d VNĐ trước khi xác nhận",
+                                booking.getDepositRequired()
+                        );
+                throw new AppException(ErrorCode.DEPOSIT_PAYMENT_REQUIRED, msg);
+            }
+        }
+
+        String rawManageToken = HashUtils.generateSecureToken();
+        String manageTokenHash = HashUtils.sha256Hex(rawManageToken);
 
         booking.setStatus(BookingStatus.CONFIRMED);
         booking.setConfirmedAt(now);
@@ -392,6 +412,28 @@ public class BookingConfirmManageService {
         if (!matched) {
             throw new AppException(ErrorCode.INVALID_HOLD_TOKEN);
         }
+    }
+
+    private void cancelBlockedHold(Booking booking, Instant now) {
+        booking.setStatus(BookingStatus.CANCELLED);
+        booking.setCancelledAt(now);
+        booking.setCancelledBy(CancelledBy.SYSTEM);
+        booking.setCancelReason("CUSTOMER_BLOCKED");
+        booking.setHoldTokenHash(null);
+        booking.setHoldExpiresAt(null);
+        bookingRepository.saveAndFlush(booking);
+
+        bookingEventRepository.save(BookingEvent.builder()
+                .tenantId(booking.getTenantId())
+                .bookingId(booking.getId())
+                .eventType("BOOKING_BLOCKED_CANCELLED")
+                .fromStatus(BookingStatus.HELD.name())
+                .toStatus(BookingStatus.CANCELLED.name())
+                .actorType(BookingActorType.SYSTEM)
+                .actorUserId(null)
+                .detail(Map.of("reason", "CUSTOMER_BLOCKED", "cancelledAt", now.toString()))
+                .createdAt(now)
+                .build());
     }
 
     private void markHoldExpired(Booking booking, Instant now) {

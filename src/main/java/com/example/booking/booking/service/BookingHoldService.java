@@ -1,5 +1,7 @@
 package com.example.booking.booking.service;
 
+import com.example.booking.auth.entity.AppUser;
+import com.example.booking.auth.repository.AppUserRepository;
 import com.example.booking.booking.dto.BookingHoldResponse;
 import com.example.booking.booking.dto.CreateBookingHoldRequest;
 import com.example.booking.booking.entity.Booking;
@@ -12,6 +14,7 @@ import com.example.booking.booking.repository.BookingRepository;
 import com.example.booking.common.exception.AppException;
 import com.example.booking.common.exception.ErrorCode;
 import com.example.booking.common.util.HashUtils;
+import com.example.booking.customerflag.service.CustomerFlagService;
 import com.example.booking.policy.entity.BookingPolicy;
 import com.example.booking.policy.repository.BookingPolicyRepository;
 import com.example.booking.pricing.dto.PriceBreakdownItem;
@@ -70,6 +73,8 @@ public class BookingHoldService {
     private final PricingRuleRepository pricingRuleRepository;
     private final BookingRepository bookingRepository;
     private final BookingEventRepository bookingEventRepository;
+    private final AppUserRepository appUserRepository;
+    private final CustomerFlagService customerFlagService;
     private final PricingCalculatorService pricingCalculatorService;
     private final Clock clock;
 
@@ -129,6 +134,23 @@ public class BookingHoldService {
                 .findByVenueIdAndResourceTypeIdAndTenantId(venue.getId(), resourceType.getId(), tenant.getId())
                 .orElse(null);
 
+        String effectiveEmail = normalizeEmailOrNull(request.guestEmail());
+        String effectivePhone = trimToNull(request.guestPhone());
+        if (authenticatedUserId != null && (effectiveEmail == null || effectivePhone == null)) {
+            AppUser user = appUserRepository.findById(authenticatedUserId).orElse(null);
+            if (user != null) {
+                if (effectiveEmail == null) effectiveEmail = normalizeEmailOrNull(user.getEmail());
+                if (effectivePhone == null) effectivePhone = trimToNull(user.getPhone());
+            }
+        }
+
+        CustomerFlagService.CustomerFlagEvaluation flagEval = customerFlagService.evaluateForTenant(
+                tenant.getId(), effectiveEmail, effectivePhone
+        );
+        if (flagEval.isBlocked()) {
+            throw new AppException(ErrorCode.CUSTOMER_BLOCKED);
+        }
+
         validateBookingPolicy(
                 policy,
                 venue.getId(),
@@ -138,8 +160,8 @@ public class BookingHoldService {
                 durationMinutes,
                 now,
                 authenticatedUserId,
-                trimToNull(request.guestEmail()),
-                trimToNull(request.guestPhone())
+                effectiveEmail,
+                effectivePhone
         );
 
         // Expire any stale holds overlapping this resource window immediately so GiST index stays clean
@@ -164,6 +186,16 @@ public class BookingHoldService {
                 request.endTime(),
                 activeRules,
                 policy
+        );
+
+        long effectiveDepositRequired = flagEval.resolveEffectiveDeposit(
+                priceResult.priceTotal(),
+                priceResult.depositRequired()
+        );
+        short effectiveDepositPercent = flagEval.resolveEffectiveDepositPercent(
+                priceResult.priceTotal(),
+                priceResult.depositPercent(),
+                priceResult.depositRequired()
         );
 
         short holdMinutes = policy == null ? BookingPolicy.DEFAULT_HOLD_MINUTES : policy.getHoldMinutes();
@@ -192,7 +224,7 @@ public class BookingHoldService {
                 .purpose(trimToNull(request.purpose()))
                 .note(trimToNull(request.note()))
                 .priceTotal(priceResult.priceTotal())
-                .depositRequired(priceResult.depositRequired())
+                .depositRequired(effectiveDepositRequired)
                 .priceBreakdown(toBreakdownMaps(priceResult.priceBreakdown()))
                 .holdExpiresAt(holdExpiresAt)
                 .holdTokenHash(holdTokenHash)
@@ -214,7 +246,10 @@ public class BookingHoldService {
         eventDetail.put("holdMinutes", holdMinutes);
         eventDetail.put("holdExpiresAt", holdExpiresAt.toString());
         eventDetail.put("priceTotal", priceResult.priceTotal());
-        eventDetail.put("depositRequired", priceResult.depositRequired());
+        eventDetail.put("depositRequired", effectiveDepositRequired);
+        if (flagEval.requiresDeposit() && effectiveDepositRequired > priceResult.depositRequired()) {
+            eventDetail.put("forcedDepositByFlag", true);
+        }
 
         bookingEventRepository.save(BookingEvent.builder()
                 .tenantId(tenant.getId())
@@ -245,8 +280,8 @@ public class BookingHoldService {
                 endAt,
                 durationMinutes,
                 priceResult.priceTotal(),
-                priceResult.depositRequired(),
-                priceResult.depositPercent(),
+                effectiveDepositRequired,
+                effectiveDepositPercent,
                 priceResult.priceBreakdown(),
                 holdMinutes,
                 holdExpiresAt,

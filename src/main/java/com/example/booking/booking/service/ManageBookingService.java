@@ -1,6 +1,8 @@
 package com.example.booking.booking.service;
 
+import com.example.booking.auth.entity.AppUser;
 import com.example.booking.auth.entity.enums.UserRole;
+import com.example.booking.auth.repository.AppUserRepository;
 import com.example.booking.booking.dto.*;
 import com.example.booking.booking.entity.Booking;
 import com.example.booking.booking.entity.BookingEvent;
@@ -13,6 +15,9 @@ import com.example.booking.booking.repository.BookingRepository;
 import com.example.booking.common.exception.AppException;
 import com.example.booking.common.exception.ErrorCode;
 import com.example.booking.common.util.HashUtils;
+import com.example.booking.customerflag.dto.CustomerFlagSummary;
+import com.example.booking.customerflag.entity.CustomerFlag;
+import com.example.booking.customerflag.service.CustomerFlagService;
 import com.example.booking.notification.entity.EmailOutbox;
 import com.example.booking.notification.entity.enums.EmailStatus;
 import com.example.booking.notification.repository.EmailOutboxRepository;
@@ -75,6 +80,8 @@ public class ManageBookingService {
     private final BookingEventRepository bookingEventRepository;
     private final EmailOutboxRepository emailOutboxRepository;
     private final BookingPaymentSummaryRepository bookingPaymentSummaryRepository;
+    private final CustomerFlagService customerFlagService;
+    private final AppUserRepository appUserRepository;
     private final PricingCalculatorService pricingCalculatorService;
     private final Clock clock;
 
@@ -127,6 +134,9 @@ public class ManageBookingService {
         Map<UUID, BookingPaymentSummary> paymentSummaryByBookingId = dayBookingIds.isEmpty()
                 ? Map.of()
                 : bookingPaymentSummaryRepository.findByBookingIds(dayBookingIds);
+        List<CustomerFlag> tenantFlags = dayBookings.isEmpty()
+                ? List.of()
+                : customerFlagService.findAllForTenant(validTenantId);
 
         int heldCount = 0;
         int confirmedCount = 0;
@@ -166,7 +176,10 @@ public class ManageBookingService {
                     booking.getId(),
                     BookingPaymentSummary.defaultFor(booking.getId(), booking.getPriceTotal())
             );
-            ManageBookingItemResponse item = toBookingItem(booking, res, rt, venueZone, paymentSummary);
+            CustomerFlagSummary flagSummary = CustomerFlagService.matchSummaryFromList(
+                    tenantFlags, booking.getGuestEmail(), booking.getGuestPhone()
+            );
+            ManageBookingItemResponse item = toBookingItem(booking, res, rt, venueZone, paymentSummary, flagSummary);
             itemsByResourceId.computeIfAbsent(booking.getResourceId(), k -> new ArrayList<>()).add(item);
         }
 
@@ -397,7 +410,8 @@ public class ManageBookingService {
                 resource,
                 resourceType,
                 venueZone,
-                BookingPaymentSummary.defaultFor(saved.getId(), saved.getPriceTotal())
+                BookingPaymentSummary.defaultFor(saved.getId(), saved.getPriceTotal()),
+                loadCustomerFlagSummary(saved)
         );
     }
 
@@ -549,7 +563,108 @@ public class ManageBookingService {
             );
         }
 
-        return toBookingItem(saved, ctx.resource(), ctx.resourceType(), resolveZone(ctx.venue()), loadPaymentSummary(saved));
+        return toBookingItem(
+                saved,
+                ctx.resource(),
+                ctx.resourceType(),
+                resolveZone(ctx.venue()),
+                loadPaymentSummary(saved),
+                loadCustomerFlagSummary(saved)
+        );
+    }
+
+    @Transactional
+    public ManageBookingItemResponse markNoShow(
+            UUID tenantId,
+            UUID actorUserId,
+            UserRole actorRole,
+            UUID bookingId,
+            MarkNoShowRequest request
+    ) {
+        UUID validTenantId = requireTenantId(tenantId);
+        Booking booking = bookingRepository.findByIdAndTenantIdForUpdate(bookingId, validTenantId)
+                .orElseThrow(() -> new AppException(ErrorCode.BOOKING_NOT_FOUND));
+
+        if (booking.getStatus() == BookingStatus.NO_SHOW) {
+            throw new AppException(ErrorCode.INVALID_BOOKING_STATUS, "Đơn đặt chỗ đã được đánh dấu vắng mặt (NO_SHOW) trước đó");
+        }
+        if (booking.getStatus() != BookingStatus.CONFIRMED) {
+            throw new AppException(
+                    ErrorCode.INVALID_BOOKING_STATUS,
+                    "Chỉ có thể đánh dấu vắng mặt cho đơn đang ở trạng thái đã xác nhận"
+            );
+        }
+        if (booking.getCheckedInAt() != null) {
+            throw new AppException(
+                    ErrorCode.INVALID_BOOKING_STATUS,
+                    "Khách đã check-in tại sân nên không thể đánh dấu vắng mặt"
+            );
+        }
+
+        Instant now = Instant.now(clock);
+        String reason = request == null ? null : trimToNull(request.reason());
+        boolean shouldFlag = request == null || !Boolean.FALSE.equals(request.flagCustomer());
+
+        booking.setStatus(BookingStatus.NO_SHOW);
+        Booking saved = bookingRepository.saveAndFlush(booking);
+
+        CustomerFlag recordedFlag = null;
+        if (shouldFlag) {
+            String email = saved.getGuestEmail();
+            String phone = saved.getGuestPhone();
+            if (saved.getCustomerUserId() != null && (trimToNull(email) == null || trimToNull(phone) == null)) {
+                AppUser user = appUserRepository.findById(saved.getCustomerUserId()).orElse(null);
+                if (user != null) {
+                    if (trimToNull(email) == null) email = user.getEmail();
+                    if (trimToNull(phone) == null) phone = user.getPhone();
+                }
+            }
+            recordedFlag = customerFlagService.recordNoShow(
+                    validTenantId,
+                    actorUserId,
+                    email,
+                    phone,
+                    request == null ? null : request.flagAction(),
+                    reason
+            );
+        }
+
+        Map<String, Object> detail = new LinkedHashMap<>();
+        detail.put("code", saved.getCode());
+        detail.put("markedAt", now.toString());
+        if (reason != null) {
+            detail.put("reason", reason);
+        }
+        if (recordedFlag != null) {
+            detail.put("customerFlagId", recordedFlag.getId().toString());
+            detail.put("customerFlagAction", recordedFlag.getAction().name());
+            detail.put("noShowCount", recordedFlag.getNoShowCount());
+        }
+
+        bookingEventRepository.save(BookingEvent.builder()
+                .tenantId(validTenantId)
+                .bookingId(saved.getId())
+                .eventType("BOOKING_NO_SHOW")
+                .fromStatus(BookingStatus.CONFIRMED.name())
+                .toStatus(BookingStatus.NO_SHOW.name())
+                .actorType(toActorType(actorRole))
+                .actorUserId(actorUserId)
+                .detail(detail)
+                .createdAt(now)
+                .build());
+
+        SingleBookingContext ctx = loadSingleBookingContext(saved);
+        CustomerFlagSummary flagSummary = recordedFlag != null
+                ? CustomerFlagSummary.from(recordedFlag)
+                : loadCustomerFlagSummary(saved);
+        return toBookingItem(
+                saved,
+                ctx.resource(),
+                ctx.resourceType(),
+                resolveZone(ctx.venue()),
+                loadPaymentSummary(saved),
+                flagSummary
+        );
     }
 
     private ManageBookingItemResponse performCheckIn(
@@ -634,7 +749,21 @@ public class ManageBookingService {
 
     private ManageBookingItemResponse toBookingItemWithContext(Booking booking) {
         SingleBookingContext ctx = loadSingleBookingContext(booking);
-        return toBookingItem(booking, ctx.resource(), ctx.resourceType(), resolveZone(ctx.venue()), loadPaymentSummary(booking));
+        return toBookingItem(
+                booking,
+                ctx.resource(),
+                ctx.resourceType(),
+                resolveZone(ctx.venue()),
+                loadPaymentSummary(booking),
+                loadCustomerFlagSummary(booking)
+        );
+    }
+
+    private CustomerFlagSummary loadCustomerFlagSummary(Booking booking) {
+        CustomerFlagService.CustomerFlagEvaluation eval = customerFlagService.evaluateForTenant(
+                booking.getTenantId(), booking.getGuestEmail(), booking.getGuestPhone()
+        );
+        return eval == null ? null : eval.matchedFlag().map(CustomerFlagSummary::from).orElse(null);
     }
 
     private BookingPaymentSummary loadPaymentSummary(Booking booking) {
@@ -647,7 +776,8 @@ public class ManageBookingService {
             Resource resource,
             ResourceType resourceType,
             ZoneId venueZone,
-            BookingPaymentSummary paymentSummary
+            BookingPaymentSummary paymentSummary,
+            CustomerFlagSummary customerFlag
     ) {
         ZonedDateTime startZdt = booking.getStartAt().atZone(venueZone);
         ZonedDateTime endZdt = booking.getEndAt().atZone(venueZone);
@@ -678,6 +808,7 @@ public class ManageBookingService {
                 booking.getDepositRequired(),
                 paymentSummary.netPaid(),
                 paymentSummary.paymentStatus(),
+                customerFlag,
                 booking.getHoldExpiresAt(),
                 booking.getConfirmedAt(),
                 booking.getCheckedInAt(),

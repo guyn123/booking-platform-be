@@ -67,6 +67,9 @@ public enum ErrorCode {
     INVALID_PAYMENT_STATUS(HttpStatus.CONFLICT, "INVALID_PAYMENT_STATUS", "Trạng thái giao dịch thanh toán không cho phép thực hiện thao tác này"),
     DUPLICATE_PAYMENT_REFERENCE(HttpStatus.CONFLICT, "DUPLICATE_PAYMENT_REFERENCE", "Mã tham chiếu giao dịch thanh toán đã được ghi nhận trước đó"),
     INVALID_WEBHOOK_SIGNATURE(HttpStatus.UNAUTHORIZED, "INVALID_WEBHOOK_SIGNATURE", "Chữ ký xác thực webhook thanh toán không hợp lệ"),
+    CUSTOMER_BLOCKED(HttpStatus.FORBIDDEN, "CUSTOMER_BLOCKED", "Thông tin liên hệ này đang bị hạn chế đặt chỗ tại cơ sở này"),
+    CUSTOMER_FLAG_NOT_FOUND(HttpStatus.NOT_FOUND, "CUSTOMER_FLAG_NOT_FOUND", "Không tìm thấy thông tin cờ khách hàng"),
+    CUSTOMER_FLAG_ALREADY_EXISTS(HttpStatus.CONFLICT, "CUSTOMER_FLAG_ALREADY_EXISTS", "Email hoặc số điện thoại này đã nằm trong danh sách khách lưu ý của cơ sở"),
     CONCURRENT_MODIFICATION(HttpStatus.CONFLICT, "CONCURRENT_MODIFICATION", "Dữ liệu đã thay đổi ở phiên khác, vui lòng tải lại"),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "Đã xảy ra lỗi hệ thống");
 
