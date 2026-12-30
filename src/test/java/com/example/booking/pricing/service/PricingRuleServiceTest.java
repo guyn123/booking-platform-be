@@ -149,4 +149,54 @@ class PricingRuleServiceTest {
         assertThat(res.resourceTypeName()).isEqualTo("Cầu lông");
         assertThat(res.pricePerHour()).isEqualTo(150_000L);
     }
+
+    @Test
+    void listRules_typeScopedAndVenueWideRulesWithNullIds_doesNotThrowNpe() {
+        UUID tenantId = UUID.randomUUID();
+        UUID venueId = UUID.randomUUID();
+        UUID typeId = UUID.randomUUID();
+
+        PricingRule typeScoped = PricingRule.builder()
+                .id(UUID.randomUUID())
+                .tenantId(tenantId)
+                .venueId(venueId)
+                .resourceTypeId(typeId)
+                .resourceId(null)
+                .name("Giá theo loại sân")
+                .daysOfWeek(List.of((short) 1, (short) 2))
+                .startTime(LocalTime.of(6, 0))
+                .endTime(LocalTime.of(22, 0))
+                .pricePerHour(120_000L)
+                .active(true)
+                .build();
+
+        PricingRule venueWide = PricingRule.builder()
+                .id(UUID.randomUUID())
+                .tenantId(tenantId)
+                .venueId(venueId)
+                .resourceTypeId(null)
+                .resourceId(null)
+                .name("Giá toàn cơ sở")
+                .daysOfWeek(List.of((short) 1))
+                .startTime(LocalTime.of(6, 0))
+                .endTime(LocalTime.of(12, 0))
+                .pricePerHour(90_000L)
+                .active(true)
+                .build();
+
+        when(venueRepository.findByIdAndTenantId(venueId, tenantId))
+                .thenReturn(Optional.of(Venue.builder().id(venueId).tenantId(tenantId).build()));
+        when(pricingRuleRepository.findAllInVenue(venueId, tenantId, null, null, false))
+                .thenReturn(List.of(typeScoped, venueWide));
+        when(resourceTypeRepository.findAllByIdIn(java.util.Set.of(typeId)))
+                .thenReturn(List.of(ResourceType.builder().id(typeId).name("Cầu lông").build()));
+
+        List<PricingRuleResponse> results = pricingRuleService.listRules(tenantId, venueId, null, null, false);
+
+        assertThat(results).hasSize(2);
+        assertThat(results.get(0).resourceTypeName()).isEqualTo("Cầu lông");
+        assertThat(results.get(0).resourceName()).isNull();
+        assertThat(results.get(1).resourceTypeName()).isNull();
+        assertThat(results.get(1).resourceName()).isNull();
+    }
 }

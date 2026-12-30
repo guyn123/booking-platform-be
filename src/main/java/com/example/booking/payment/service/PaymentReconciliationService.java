@@ -758,6 +758,23 @@ public class PaymentReconciliationService {
         BookingPaymentSummary summary = loadSummary(booking);
         if (booking.getStatus() == BookingStatus.HELD) {
             autoConfirmHeldBookingIfPaid(booking, saved, summary.netPaid(), BookingActorType.SYSTEM, null, "VNPAY_IPN", now);
+        } else if (booking.getStatus() == BookingStatus.EXPIRED || booking.getStatus() == BookingStatus.CANCELLED) {
+            bookingEventRepository.save(BookingEvent.builder()
+                    .tenantId(booking.getTenantId())
+                    .bookingId(booking.getId())
+                    .eventType("PAYMENT_RECEIVED_AFTER_EXPIRY")
+                    .fromStatus(booking.getStatus().name())
+                    .toStatus(booking.getStatus().name())
+                    .actorType(BookingActorType.SYSTEM)
+                    .actorUserId(null)
+                    .detail(Map.of(
+                            "paymentId", saved.getId().toString(),
+                            "provider", "VNPAY",
+                            "amount", saved.getAmount(),
+                            "note", "Tiền VNPay đến sau khi đơn hết hạn/hủy, cần nhân viên đối soát hoàn tiền hoặc xếp lại lịch"
+                    ))
+                    .createdAt(now)
+                    .build());
         }
 
         return new VnPayIpnResponse("00", "Confirm Success");

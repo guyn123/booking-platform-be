@@ -298,6 +298,41 @@ class PaymentReconciliationServiceTest {
         verify(bookingEventRepository, atLeastOnce()).save(any(BookingEvent.class));
     }
 
+    @Test
+    void reconcileVnPayIpn_latePaymentOnExpiredBooking_recordsAfterExpiryEventWithoutForceConfirming() {
+        UUID tenantId = UUID.randomUUID();
+        Booking expiredBooking = heldBooking(tenantId, 200_000L, 60_000L);
+        expiredBooking.setStatus(BookingStatus.EXPIRED);
+        Payment payment = pendingPayment(expiredBooking, PaymentKind.DEPOSIT, PaymentMethod.VNPAY, 60_000L, "VNP-LATE-01");
+
+        Map<String, String> params = new TreeMap<>();
+        params.put("vnp_Amount", "6000000");
+        params.put("vnp_ResponseCode", "00");
+        params.put("vnp_TmnCode", "TESTTMN01");
+        params.put("vnp_TransactionNo", "998877");
+        params.put("vnp_TransactionStatus", "00");
+        params.put("vnp_TxnRef", "VNP-LATE-01");
+        String hashData = params.entrySet().stream()
+                .map(e -> e.getKey() + "=" + e.getValue())
+                .collect(java.util.stream.Collectors.joining("&"));
+        params.put("vnp_SecureHash", com.example.booking.payment.util.VnPayUrlBuilder.hmacSha512Hex(hashData, vnPayProperties.hashSecret()));
+
+        when(paymentRepository.findByMethodAndProviderTxnRefForUpdate(PaymentMethod.VNPAY, "VNP-LATE-01"))
+                .thenReturn(Optional.of(payment));
+        when(bookingRepository.findByIdForUpdate(expiredBooking.getId())).thenReturn(Optional.of(expiredBooking));
+        when(paymentRepository.saveAndFlush(any(Payment.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(bookingPaymentSummaryRepository.findByBookingId(expiredBooking.getId()))
+                .thenReturn(Optional.of(new BookingPaymentSummary(expiredBooking.getId(), 60_000L, "DEPOSIT_PAID")));
+
+        VnPayIpnResponse res = service.reconcileVnPayIpn(params);
+
+        assertThat(res.rspCode()).isEqualTo("00");
+        assertThat(payment.getStatus()).isEqualTo(PaymentStatus.SUCCEEDED);
+        assertThat(expiredBooking.getStatus()).isEqualTo(BookingStatus.EXPIRED);
+        verify(bookingRepository, never()).saveAndFlush(any());
+        verify(bookingEventRepository, times(2)).save(any(BookingEvent.class));
+    }
+
     private Booking heldBooking(UUID tenantId, long priceTotal, long depositRequired) {
         return Booking.builder()
                 .id(UUID.randomUUID())
