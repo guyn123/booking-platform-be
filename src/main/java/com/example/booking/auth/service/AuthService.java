@@ -146,6 +146,10 @@ public class AuthService {
         return UserProfileResponse.from(user);
     }
 
+    public AuthResponse issueSessionForUser(AppUser user, String userAgent) {
+        return issueTokens(user, userAgent);
+    }
+
     private AuthResponse issueTokens(AppUser user, String userAgent) {
         UserPrincipal principal = new UserPrincipal(
                 user.getId(),

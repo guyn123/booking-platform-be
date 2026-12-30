@@ -70,6 +70,12 @@ public enum ErrorCode {
     CUSTOMER_BLOCKED(HttpStatus.FORBIDDEN, "CUSTOMER_BLOCKED", "Thông tin liên hệ này đang bị hạn chế đặt chỗ tại cơ sở này"),
     CUSTOMER_FLAG_NOT_FOUND(HttpStatus.NOT_FOUND, "CUSTOMER_FLAG_NOT_FOUND", "Không tìm thấy thông tin cờ khách hàng"),
     CUSTOMER_FLAG_ALREADY_EXISTS(HttpStatus.CONFLICT, "CUSTOMER_FLAG_ALREADY_EXISTS", "Email hoặc số điện thoại này đã nằm trong danh sách khách lưu ý của cơ sở"),
+    INVITATION_NOT_FOUND(HttpStatus.NOT_FOUND, "INVITATION_NOT_FOUND", "Không tìm thấy lời mời nhân viên hoặc liên kết không hợp lệ"),
+    INVITATION_EXPIRED(HttpStatus.CONFLICT, "INVITATION_EXPIRED", "Lời mời nhân viên đã hết hạn, vui lòng yêu cầu chủ cơ sở gửi lại"),
+    INVITATION_ALREADY_ACCEPTED(HttpStatus.CONFLICT, "INVITATION_ALREADY_ACCEPTED", "Lời mời nhân viên này đã được chấp nhận trước đó"),
+    INVITATION_ALREADY_PENDING(HttpStatus.CONFLICT, "INVITATION_ALREADY_PENDING", "Email này đang có lời mời nhân viên chưa hết hạn"),
+    STAFF_EMAIL_CONFLICT(HttpStatus.CONFLICT, "STAFF_EMAIL_CONFLICT", "Email này đã thuộc tổ chức hoặc không thể gắn làm nhân viên"),
+    STAFF_NOT_FOUND(HttpStatus.NOT_FOUND, "STAFF_NOT_FOUND", "Không tìm thấy nhân viên thuộc tổ chức của bạn"),
     CONCURRENT_MODIFICATION(HttpStatus.CONFLICT, "CONCURRENT_MODIFICATION", "Dữ liệu đã thay đổi ở phiên khác, vui lòng tải lại"),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "Đã xảy ra lỗi hệ thống");
 
