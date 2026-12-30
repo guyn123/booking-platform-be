@@ -63,6 +63,10 @@ public enum ErrorCode {
     INVALID_PAYMENT_METHOD(HttpStatus.BAD_REQUEST, "INVALID_PAYMENT_METHOD", "Phương thức thanh toán không hợp lệ cho giao dịch này"),
     PAYMENT_METHOD_NOT_CONFIGURED(HttpStatus.BAD_REQUEST, "PAYMENT_METHOD_NOT_CONFIGURED", "Cổng thanh toán chưa được cấu hình trên hệ thống"),
     PAYMENT_PROVIDER_ERROR(HttpStatus.BAD_GATEWAY, "PAYMENT_PROVIDER_ERROR", "Không thể khởi tạo giao dịch với cổng thanh toán, vui lòng thử lại"),
+    DEPOSIT_PAYMENT_REQUIRED(HttpStatus.BAD_REQUEST, "DEPOSIT_PAYMENT_REQUIRED", "Đơn đặt chỗ yêu cầu thanh toán cọc trước khi xác nhận"),
+    INVALID_PAYMENT_STATUS(HttpStatus.CONFLICT, "INVALID_PAYMENT_STATUS", "Trạng thái giao dịch thanh toán không cho phép thực hiện thao tác này"),
+    DUPLICATE_PAYMENT_REFERENCE(HttpStatus.CONFLICT, "DUPLICATE_PAYMENT_REFERENCE", "Mã tham chiếu giao dịch thanh toán đã được ghi nhận trước đó"),
+    INVALID_WEBHOOK_SIGNATURE(HttpStatus.UNAUTHORIZED, "INVALID_WEBHOOK_SIGNATURE", "Chữ ký xác thực webhook thanh toán không hợp lệ"),
     CONCURRENT_MODIFICATION(HttpStatus.CONFLICT, "CONCURRENT_MODIFICATION", "Dữ liệu đã thay đổi ở phiên khác, vui lòng tải lại"),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "Đã xảy ra lỗi hệ thống");
 

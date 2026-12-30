@@ -17,6 +17,7 @@ import com.example.booking.common.exception.AppException;
 import com.example.booking.common.exception.ErrorCode;
 import com.example.booking.notification.entity.EmailOutbox;
 import com.example.booking.notification.repository.EmailOutboxRepository;
+import com.example.booking.payment.repository.BookingPaymentSummaryRepository;
 import com.example.booking.policy.repository.BookingPolicyRepository;
 import com.example.booking.pricing.entity.PricingRule;
 import com.example.booking.pricing.repository.PricingRuleRepository;
@@ -71,6 +72,8 @@ class ManageBookingServiceTest {
     private BookingEventRepository bookingEventRepository;
     @Mock
     private EmailOutboxRepository emailOutboxRepository;
+    @Mock
+    private BookingPaymentSummaryRepository bookingPaymentSummaryRepository;
 
     private ManageBookingService service;
     private Instant fixedNow;
@@ -99,6 +102,7 @@ class ManageBookingServiceTest {
                 bookingRepository,
                 bookingEventRepository,
                 emailOutboxRepository,
+                bookingPaymentSummaryRepository,
                 new PricingCalculatorService(),
                 Clock.fixed(fixedNow, ZoneOffset.UTC)
         );

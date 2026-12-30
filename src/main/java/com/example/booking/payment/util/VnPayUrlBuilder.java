@@ -7,6 +7,7 @@ import javax.crypto.spec.SecretKeySpec;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
+import java.security.MessageDigest;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -66,6 +67,43 @@ public final class VnPayUrlBuilder {
 
         String secureHash = hmacSha512Hex(hashData.toString(), properties.hashSecret().trim());
         return properties.paymentUrl().trim() + "?" + query + "&vnp_SecureHash=" + secureHash;
+    }
+
+    public static boolean verifyIpnSignature(Map<String, String> params, String hashSecret) {
+        if (params == null || hashSecret == null || hashSecret.isBlank()) {
+            return false;
+        }
+        String receivedHash = params.get("vnp_SecureHash");
+        if (receivedHash == null || receivedHash.isBlank()) {
+            return false;
+        }
+
+        Map<String, String> sorted = new TreeMap<>();
+        for (Map.Entry<String, String> entry : params.entrySet()) {
+            String key = entry.getKey();
+            String value = entry.getValue();
+            if (key == null || value == null || value.isEmpty()) {
+                continue;
+            }
+            if ("vnp_SecureHash".equals(key) || "vnp_SecureHashType".equals(key)) {
+                continue;
+            }
+            if (key.startsWith("vnp_")) {
+                sorted.put(key, value);
+            }
+        }
+
+        StringJoiner hashData = new StringJoiner("&");
+        for (Map.Entry<String, String> entry : sorted.entrySet()) {
+            String encodedValue = URLEncoder.encode(entry.getValue(), StandardCharsets.US_ASCII);
+            hashData.add(entry.getKey() + "=" + encodedValue);
+        }
+
+        String expected = hmacSha512Hex(hashData.toString(), hashSecret.trim());
+        return MessageDigest.isEqual(
+                expected.toLowerCase(Locale.ROOT).getBytes(StandardCharsets.UTF_8),
+                receivedHash.trim().toLowerCase(Locale.ROOT).getBytes(StandardCharsets.UTF_8)
+        );
     }
 
     public static String hmacSha512Hex(String payload, String secret) {

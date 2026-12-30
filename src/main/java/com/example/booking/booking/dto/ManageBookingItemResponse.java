@@ -32,6 +32,8 @@ public record ManageBookingItemResponse(
         String note,
         long priceTotal,
         long depositRequired,
+        long netPaid,
+        String paymentStatus,
         Instant holdExpiresAt,
         Instant confirmedAt,
         Instant checkedInAt,

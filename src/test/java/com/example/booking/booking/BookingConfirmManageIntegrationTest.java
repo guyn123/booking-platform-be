@@ -344,7 +344,7 @@ class BookingConfirmManageIntegrationTest {
                                   "minAdvanceMinutes": 0,
                                   "maxAdvanceDays": 30,
                                   "freeCancelHours": 2,
-                                  "depositPercent": 30
+                                  "depositPercent": 0
                                 }
                                 """))
                 .andExpect(status().isOk());

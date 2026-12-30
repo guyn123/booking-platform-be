@@ -39,6 +39,8 @@ public record PublicBookingDetailResponse(
         String note,
         long priceTotal,
         long depositRequired,
+        long netPaid,
+        String paymentStatus,
         List<Map<String, Object>> priceBreakdown,
         Instant confirmedAt,
         Instant checkedInAt,
