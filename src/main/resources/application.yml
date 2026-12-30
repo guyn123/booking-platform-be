@@ -36,8 +36,8 @@ app:
       checksum-key: ${PAYOS_CHECKSUM_KEY:}
       return-url: ${PAYOS_RETURN_URL:http://localhost:3000/thanh-toan/ket-qua}
       cancel-url: ${PAYOS_CANCEL_URL:http://localhost:3000/thanh-toan/ket-qua}
-      connect-timeout-ms: ${PAYOS_CONNECT_TIMEOUT_MS:5000}
-      read-timeout-ms: ${PAYOS_READ_TIMEOUT_MS:10000}
+      connect-timeout-ms: ${PAYOS_CONNECT_TIMEOUT_MS:15000}
+      read-timeout-ms: ${PAYOS_READ_TIMEOUT_MS:20000}
     vnpay:
       enabled: ${VNPAY_ENABLED:false}
       payment-url: ${VNPAY_PAYMENT_URL:https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}
