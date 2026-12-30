@@ -1,5 +1,6 @@
 package com.example.booking.booking.service;
 
+import com.example.booking.auth.repository.AppUserRepository;
 import com.example.booking.booking.dto.BookingHoldResponse;
 import com.example.booking.booking.dto.CreateBookingHoldRequest;
 import com.example.booking.booking.entity.Booking;
@@ -12,6 +13,7 @@ import com.example.booking.booking.repository.BookingRepository;
 import com.example.booking.common.exception.AppException;
 import com.example.booking.common.exception.ErrorCode;
 import com.example.booking.common.util.HashUtils;
+import com.example.booking.customerflag.service.CustomerFlagService;
 import com.example.booking.policy.entity.BookingPolicy;
 import com.example.booking.policy.repository.BookingPolicyRepository;
 import com.example.booking.pricing.entity.PricingRule;
@@ -73,6 +75,10 @@ class BookingHoldServiceTest {
     private BookingRepository bookingRepository;
     @Mock
     private BookingEventRepository bookingEventRepository;
+    @Mock
+    private AppUserRepository appUserRepository;
+    @Mock
+    private CustomerFlagService customerFlagService;
 
     private BookingHoldService holdService;
     private Instant fixedNow;
@@ -103,9 +109,13 @@ class BookingHoldServiceTest {
                 pricingRuleRepository,
                 bookingRepository,
                 bookingEventRepository,
+                appUserRepository,
+                customerFlagService,
                 new PricingCalculatorService(),
                 fixedClock
         );
+        lenient().when(customerFlagService.evaluateForTenant(any(), any(), any()))
+                .thenReturn(CustomerFlagService.CustomerFlagEvaluation.none());
 
         tenantId = UUID.randomUUID();
         venueId = UUID.randomUUID();

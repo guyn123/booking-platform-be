@@ -18,6 +18,7 @@ import com.example.booking.booking.repository.BookingRepository;
 import com.example.booking.common.exception.AppException;
 import com.example.booking.common.exception.ErrorCode;
 import com.example.booking.common.util.HashUtils;
+import com.example.booking.customerflag.service.CustomerFlagService;
 import com.example.booking.notification.entity.EmailOutbox;
 import com.example.booking.notification.repository.EmailOutboxRepository;
 import com.example.booking.payment.dto.BookingPaymentSummary;
@@ -72,6 +73,8 @@ class BookingConfirmManageServiceTest {
     private EmailOutboxRepository emailOutboxRepository;
     @Mock
     private BookingPaymentSummaryRepository bookingPaymentSummaryRepository;
+    @Mock
+    private CustomerFlagService customerFlagService;
 
     private BookingConfirmManageService service;
     private Instant fixedNow;
@@ -101,8 +104,11 @@ class BookingConfirmManageServiceTest {
                 appUserRepository,
                 emailOutboxRepository,
                 bookingPaymentSummaryRepository,
+                customerFlagService,
                 Clock.fixed(fixedNow, ZoneOffset.UTC)
         );
+        lenient().when(customerFlagService.evaluateForTenant(any(), any(), any()))
+                .thenReturn(CustomerFlagService.CustomerFlagEvaluation.none());
 
         tenantId = UUID.randomUUID();
         venueId = UUID.randomUUID();
@@ -411,6 +417,7 @@ class BookingConfirmManageServiceTest {
 
     @Test
     void confirmBooking_depositRequiredAndUnpaid_throwsDepositPaymentRequired400() {
+        stubVenueResourceAndPolicy(2);
         heldBooking.setDepositRequired(60_000L);
         when(bookingRepository.findByIdForUpdate(bookingId)).thenReturn(Optional.of(heldBooking));
         when(bookingPaymentSummaryRepository.findByBookingId(bookingId))

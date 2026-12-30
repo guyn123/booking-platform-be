@@ -9,6 +9,7 @@ import com.example.booking.booking.repository.BookingRepository;
 import com.example.booking.common.exception.AppException;
 import com.example.booking.common.exception.ErrorCode;
 import com.example.booking.common.util.HashUtils;
+import com.example.booking.customerflag.service.CustomerFlagService;
 import com.example.booking.payment.config.PayOsProperties;
 import com.example.booking.payment.config.VnPayProperties;
 import com.example.booking.payment.dto.CreateManagePaymentRequest;
@@ -60,6 +61,8 @@ class PaymentInitServiceTest {
     @Mock
     private PaymentRepository paymentRepository;
     @Mock
+    private CustomerFlagService customerFlagService;
+    @Mock
     private PayOsGatewayClient payOsGatewayClient;
 
     private PayOsProperties disabledPayOs;
@@ -77,11 +80,14 @@ class PaymentInitServiceTest {
                 resourceRepository,
                 appUserRepository,
                 paymentRepository,
+                customerFlagService,
                 payOsGatewayClient,
                 disabledPayOs,
                 disabledVnPay,
                 Clock.fixed(NOW, ZoneOffset.UTC)
         );
+        lenient().when(customerFlagService.evaluateForTenant(any(), any(), any()))
+                .thenReturn(CustomerFlagService.CustomerFlagEvaluation.none());
     }
 
     @Test
@@ -140,7 +146,7 @@ class PaymentInitServiceTest {
         );
         service = new PaymentInitService(
                 bookingRepository, bookingEventRepository, venueRepository, resourceRepository,
-                appUserRepository, paymentRepository, payOsGatewayClient,
+                appUserRepository, paymentRepository, customerFlagService, payOsGatewayClient,
                 enabledPayOs, disabledVnPay, Clock.fixed(NOW, ZoneOffset.UTC)
         );
 

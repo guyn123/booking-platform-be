@@ -129,4 +129,20 @@ public class ManageBookingController {
         );
         return ApiResponse.ok("Đã hủy đơn đặt chỗ thành công", updated);
     }
+
+    @PostMapping("/bookings/{bookingId}/no-show")
+    public ApiResponse<ManageBookingItemResponse> markNoShow(
+            @PathVariable UUID bookingId,
+            @Valid @RequestBody(required = false) MarkNoShowRequest request
+    ) {
+        UserPrincipal principal = SecurityUtils.getCurrentPrincipal();
+        ManageBookingItemResponse updated = manageBookingService.markNoShow(
+                principal.getTenantId(),
+                principal.getId(),
+                principal.getRole(),
+                bookingId,
+                request
+        );
+        return ApiResponse.ok("Đã đánh dấu khách không đến (NO_SHOW)", updated);
+    }
 }
