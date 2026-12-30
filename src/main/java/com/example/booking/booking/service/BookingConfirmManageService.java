@@ -19,6 +19,8 @@ import com.example.booking.common.util.HashUtils;
 import com.example.booking.notification.entity.EmailOutbox;
 import com.example.booking.notification.entity.enums.EmailStatus;
 import com.example.booking.notification.repository.EmailOutboxRepository;
+import com.example.booking.payment.dto.BookingPaymentSummary;
+import com.example.booking.payment.repository.BookingPaymentSummaryRepository;
 import com.example.booking.policy.entity.BookingPolicy;
 import com.example.booking.policy.repository.BookingPolicyRepository;
 import com.example.booking.resource.entity.Resource;
@@ -52,6 +54,7 @@ public class BookingConfirmManageService {
     private final BookingPolicyRepository bookingPolicyRepository;
     private final AppUserRepository appUserRepository;
     private final EmailOutboxRepository emailOutboxRepository;
+    private final BookingPaymentSummaryRepository bookingPaymentSummaryRepository;
     private final Clock clock;
 
     @Transactional(noRollbackFor = AppException.class)
@@ -86,6 +89,19 @@ public class BookingConfirmManageService {
                 && authenticatedUserId != null
                 && !booking.getCustomerUserId().equals(authenticatedUserId)) {
             throw new AppException(ErrorCode.FORBIDDEN, "Bạn không có quyền xác nhận phiên giữ chỗ này");
+        }
+
+        if (booking.getDepositRequired() > 0) {
+            BookingPaymentSummary paymentSummary = loadPaymentSummary(booking);
+            if (paymentSummary.netPaid() < booking.getDepositRequired()) {
+                throw new AppException(
+                        ErrorCode.DEPOSIT_PAYMENT_REQUIRED,
+                        String.format(
+                                "Đơn đặt chỗ yêu cầu thanh toán cọc %,d VNĐ trước khi xác nhận",
+                                booking.getDepositRequired()
+                        )
+                );
+            }
         }
 
         BookingContext ctx = loadBookingContext(booking);
@@ -196,6 +212,46 @@ public class BookingConfirmManageService {
         }
 
         return new BookingConfirmResponse(toPublicDetail(saved, ctx, now), rawManageToken);
+    }
+
+    /**
+     * Cấp một lần {@code manageToken} và chi tiết vé đã xác nhận cho phiên trình duyệt đang giữ
+     * {@code holdToken} sau khi đơn được xác nhận tự động qua Webhook hoặc nhân viên thu cọc.
+     */
+    @Transactional
+    public BookingConfirmResponse claimConfirmedTicket(
+            UUID bookingId,
+            String rawHoldToken,
+            UUID authenticatedUserId
+    ) {
+        Booking booking = bookingRepository.findByIdForUpdate(bookingId)
+                .orElseThrow(() -> new AppException(ErrorCode.BOOKING_NOT_FOUND));
+
+        if (booking.getStatus() == BookingStatus.HELD) {
+            throw new AppException(ErrorCode.DEPOSIT_PAYMENT_REQUIRED, "Đơn đặt chỗ đang chờ xác nhận thanh toán cọc");
+        }
+        if (booking.getStatus() == BookingStatus.EXPIRED) {
+            throw new AppException(ErrorCode.HOLD_EXPIRED);
+        }
+        if (booking.getStatus() != BookingStatus.CONFIRMED && booking.getStatus() != BookingStatus.COMPLETED) {
+            throw new AppException(ErrorCode.INVALID_BOOKING_STATUS);
+        }
+
+        verifyHoldToken(booking, rawHoldToken);
+
+        if (booking.getCustomerUserId() != null
+                && authenticatedUserId != null
+                && !booking.getCustomerUserId().equals(authenticatedUserId)) {
+            throw new AppException(ErrorCode.FORBIDDEN, "Bạn không có quyền nhận vé của phiên đặt chỗ này");
+        }
+
+        String rawManageToken = HashUtils.generateSecureToken();
+        booking.setManageTokenHash(HashUtils.sha256Hex(rawManageToken));
+        booking.setHoldTokenHash(null);
+        Booking saved = bookingRepository.saveAndFlush(booking);
+
+        BookingContext ctx = loadBookingContext(saved);
+        return new BookingConfirmResponse(toPublicDetail(saved, ctx, Instant.now(clock)), rawManageToken);
     }
 
     @Transactional
@@ -398,6 +454,7 @@ public class BookingConfirmManageService {
         boolean canCancel = booking.getStatus() == BookingStatus.CONFIRMED
                 && booking.getCheckedInAt() == null
                 && freeCancelEligible;
+        BookingPaymentSummary paymentSummary = loadPaymentSummary(booking);
 
         return new PublicBookingDetailResponse(
                 booking.getId(),
@@ -427,6 +484,8 @@ public class BookingConfirmManageService {
                 booking.getNote(),
                 booking.getPriceTotal(),
                 booking.getDepositRequired(),
+                paymentSummary.netPaid(),
+                paymentSummary.paymentStatus(),
                 booking.getPriceBreakdown() == null ? List.of() : booking.getPriceBreakdown(),
                 booking.getConfirmedAt(),
                 booking.getCheckedInAt(),
@@ -439,6 +498,11 @@ public class BookingConfirmManageService {
                 freeCancelEligible,
                 booking.getCreatedAt()
         );
+    }
+
+    private BookingPaymentSummary loadPaymentSummary(Booking booking) {
+        return bookingPaymentSummaryRepository.findByBookingId(booking.getId())
+                .orElseGet(() -> BookingPaymentSummary.defaultFor(booking.getId(), booking.getPriceTotal()));
     }
 
     private void enqueueOutboxEmail(

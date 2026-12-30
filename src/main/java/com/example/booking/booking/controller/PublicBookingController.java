@@ -51,6 +51,21 @@ public class PublicBookingController {
         return ResponseEntity.ok(ApiResponse.ok("Xác nhận đặt chỗ thành công", response));
     }
 
+    @PostMapping("/{bookingId}/claim-ticket")
+    public ResponseEntity<ApiResponse<BookingConfirmResponse>> claimConfirmedTicket(
+            @PathVariable UUID bookingId,
+            @Valid @RequestBody ReleaseBookingHoldRequest request
+    ) {
+        UUID authenticatedUserId = SecurityUtils.getOptionalCurrentPrincipal()
+                .map(UserPrincipal::getId)
+                .orElse(null);
+
+        BookingConfirmResponse response = bookingConfirmManageService.claimConfirmedTicket(
+                bookingId, request.holdToken(), authenticatedUserId
+        );
+        return ResponseEntity.ok(ApiResponse.ok("Nhận vé đặt chỗ thành công", response));
+    }
+
     @PostMapping("/{bookingId}/release")
     public ResponseEntity<ApiResponse<Void>> releaseHold(
             @PathVariable UUID bookingId,

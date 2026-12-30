@@ -12,6 +12,7 @@ import com.example.booking.booking.repository.BookingEventRepository;
 import com.example.booking.booking.repository.BookingRepository;
 import com.example.booking.notification.entity.EmailOutbox;
 import com.example.booking.notification.repository.EmailOutboxRepository;
+import com.example.booking.payment.repository.PaymentRepository;
 import com.example.booking.policy.repository.BookingPolicyRepository;
 import com.example.booking.pricing.repository.PricingRuleRepository;
 import com.example.booking.resource.entity.ResourceType;
@@ -64,6 +65,8 @@ class ManageBookingIntegrationTest {
     @Autowired
     private PasswordEncoder passwordEncoder;
     @Autowired
+    private PaymentRepository paymentRepository;
+    @Autowired
     private EmailOutboxRepository emailOutboxRepository;
     @Autowired
     private BookingEventRepository bookingEventRepository;
@@ -111,6 +114,7 @@ class ManageBookingIntegrationTest {
     }
 
     private void cleanAll() {
+        paymentRepository.deleteAll();
         emailOutboxRepository.deleteAll();
         bookingEventRepository.deleteAll();
         bookingRepository.deleteAll();
@@ -163,7 +167,19 @@ class ManageBookingIntegrationTest {
                                 """))
                 .andExpect(status().isForbidden());
 
-        // 2. Public customer books 16:00-17:00 online (80,000 VND)
+        // 2. Public customer books 16:00-17:00 online (80,000 VND, 30% deposit = 24,000 VND)
+        mockMvc.perform(put("/api/v1/owner/venues/" + fixture.venueId() + "/bank-account")
+                        .header("Authorization", "Bearer " + fixture.ownerToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "bankBin": "970422",
+                                  "bankAccountNo": "462005492005",
+                                  "bankAccountName": "LE ANH QUAN"
+                                }
+                                """))
+                .andExpect(status().isOk());
+
         MvcResult holdRes = mockMvc.perform(post("/api/v1/public/bookings/hold")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -180,17 +196,26 @@ class ManageBookingIntegrationTest {
         String onlineBookingId = holdData.path("id").asText();
         String onlineCode = holdData.path("code").asText();
 
-        mockMvc.perform(post("/api/v1/public/bookings/" + onlineBookingId + "/confirm")
+        MvcResult payInitRes = mockMvc.perform(post("/api/v1/public/bookings/" + onlineBookingId + "/payments")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
                                   "holdToken": "%s",
+                                  "method": "VIETQR",
                                   "guestName": "Khách Online",
                                   "guestPhone": "0911222333",
                                   "guestEmail": "online@example.com"
                                 }
                                 """.formatted(holdData.path("holdToken").asText())))
-                .andExpect(status().isOk());
+                .andExpect(status().isCreated())
+                .andReturn();
+        String depositPaymentId = objectMapper.readTree(payInitRes.getResponse().getContentAsString())
+                .path("data").path("id").asText();
+
+        mockMvc.perform(post("/api/v1/manage/payments/" + depositPaymentId + "/confirm")
+                        .header("Authorization", "Bearer " + staffToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.overview.bookingStatus").value("CONFIRMED"));
 
         // 3. STAFF creates counter booking 17:00-19:00 (240,000 VND)
         MvcResult staffCreateRes = mockMvc.perform(post("/api/v1/manage/venues/" + fixture.venueId() + "/bookings")
@@ -327,9 +352,16 @@ class ManageBookingIntegrationTest {
         List<BookingEvent> onlineEvents = bookingEventRepository
                 .findAllByBookingIdOrderByCreatedAtAscIdAsc(UUID.fromString(onlineBookingId));
         assertThat(onlineEvents).extracting(BookingEvent::getEventType)
-                .containsExactly("BOOKING_HELD", "BOOKING_CONFIRMED", "BOOKING_CHECKED_IN", "BOOKING_COMPLETED");
-        assertThat(onlineEvents.get(2).getActorType()).isEqualTo(BookingActorType.STAFF);
-        assertThat(onlineEvents.get(2).getActorUserId()).isEqualTo(staffUser.getId());
+                .containsExactly(
+                        "BOOKING_HELD",
+                        "PAYMENT_INITIALIZED",
+                        "PAYMENT_CONFIRMED",
+                        "BOOKING_CONFIRMED",
+                        "BOOKING_CHECKED_IN",
+                        "BOOKING_COMPLETED"
+                );
+        assertThat(onlineEvents.get(4).getActorType()).isEqualTo(BookingActorType.STAFF);
+        assertThat(onlineEvents.get(4).getActorUserId()).isEqualTo(staffUser.getId());
 
         List<EmailOutbox> tuanEmails = emailOutboxRepository.findAll().stream()
                 .filter(e -> "tuan@example.com".equals(e.getToEmail()))

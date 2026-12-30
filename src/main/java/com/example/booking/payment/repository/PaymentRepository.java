@@ -4,7 +4,9 @@ import com.example.booking.payment.entity.Payment;
 import com.example.booking.payment.entity.enums.PaymentKind;
 import com.example.booking.payment.entity.enums.PaymentMethod;
 import com.example.booking.payment.entity.enums.PaymentStatus;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -26,6 +28,20 @@ public interface PaymentRepository extends JpaRepository<Payment, UUID> {
     );
 
     Optional<Payment> findByMethodAndProviderTxnRef(PaymentMethod method, String providerTxnRef);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT p FROM Payment p WHERE p.id = :id AND p.tenantId = :tenantId")
+    Optional<Payment> findByIdAndTenantIdForUpdate(
+            @Param("id") UUID id,
+            @Param("tenantId") UUID tenantId
+    );
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT p FROM Payment p WHERE p.method = :method AND p.providerTxnRef = :providerTxnRef")
+    Optional<Payment> findByMethodAndProviderTxnRefForUpdate(
+            @Param("method") PaymentMethod method,
+            @Param("providerTxnRef") String providerTxnRef
+    );
 
     boolean existsByMethodAndProviderTxnRef(PaymentMethod method, String providerTxnRef);
 

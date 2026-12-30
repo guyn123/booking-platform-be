@@ -16,6 +16,8 @@ import com.example.booking.common.util.HashUtils;
 import com.example.booking.notification.entity.EmailOutbox;
 import com.example.booking.notification.entity.enums.EmailStatus;
 import com.example.booking.notification.repository.EmailOutboxRepository;
+import com.example.booking.payment.dto.BookingPaymentSummary;
+import com.example.booking.payment.repository.BookingPaymentSummaryRepository;
 import com.example.booking.policy.entity.BookingPolicy;
 import com.example.booking.policy.repository.BookingPolicyRepository;
 import com.example.booking.pricing.dto.PriceBreakdownItem;
@@ -72,6 +74,7 @@ public class ManageBookingService {
     private final BookingRepository bookingRepository;
     private final BookingEventRepository bookingEventRepository;
     private final EmailOutboxRepository emailOutboxRepository;
+    private final BookingPaymentSummaryRepository bookingPaymentSummaryRepository;
     private final PricingCalculatorService pricingCalculatorService;
     private final Clock clock;
 
@@ -120,6 +123,10 @@ public class ManageBookingService {
         List<Booking> dayBookings = bookingRepository.findDailyBookingsForVenue(
                 venue.getId(), validTenantId, dayStart, dayEnd, now
         );
+        List<UUID> dayBookingIds = dayBookings.stream().map(Booking::getId).toList();
+        Map<UUID, BookingPaymentSummary> paymentSummaryByBookingId = dayBookingIds.isEmpty()
+                ? Map.of()
+                : bookingPaymentSummaryRepository.findByBookingIds(dayBookingIds);
 
         int heldCount = 0;
         int confirmedCount = 0;
@@ -155,7 +162,11 @@ public class ManageBookingService {
 
             Resource res = resourceById.get(booking.getResourceId());
             ResourceType rt = res == null ? null : typeById.get(res.getResourceTypeId());
-            ManageBookingItemResponse item = toBookingItem(booking, res, rt, venueZone);
+            BookingPaymentSummary paymentSummary = paymentSummaryByBookingId.getOrDefault(
+                    booking.getId(),
+                    BookingPaymentSummary.defaultFor(booking.getId(), booking.getPriceTotal())
+            );
+            ManageBookingItemResponse item = toBookingItem(booking, res, rt, venueZone, paymentSummary);
             itemsByResourceId.computeIfAbsent(booking.getResourceId(), k -> new ArrayList<>()).add(item);
         }
 
@@ -381,7 +392,13 @@ public class ManageBookingService {
             );
         }
 
-        return toBookingItem(saved, resource, resourceType, venueZone);
+        return toBookingItem(
+                saved,
+                resource,
+                resourceType,
+                venueZone,
+                BookingPaymentSummary.defaultFor(saved.getId(), saved.getPriceTotal())
+        );
     }
 
     @Transactional(readOnly = true)
@@ -532,7 +549,7 @@ public class ManageBookingService {
             );
         }
 
-        return toBookingItem(saved, ctx.resource(), ctx.resourceType(), resolveZone(ctx.venue()));
+        return toBookingItem(saved, ctx.resource(), ctx.resourceType(), resolveZone(ctx.venue()), loadPaymentSummary(saved));
     }
 
     private ManageBookingItemResponse performCheckIn(
@@ -617,14 +634,20 @@ public class ManageBookingService {
 
     private ManageBookingItemResponse toBookingItemWithContext(Booking booking) {
         SingleBookingContext ctx = loadSingleBookingContext(booking);
-        return toBookingItem(booking, ctx.resource(), ctx.resourceType(), resolveZone(ctx.venue()));
+        return toBookingItem(booking, ctx.resource(), ctx.resourceType(), resolveZone(ctx.venue()), loadPaymentSummary(booking));
+    }
+
+    private BookingPaymentSummary loadPaymentSummary(Booking booking) {
+        return bookingPaymentSummaryRepository.findByBookingId(booking.getId())
+                .orElseGet(() -> BookingPaymentSummary.defaultFor(booking.getId(), booking.getPriceTotal()));
     }
 
     private ManageBookingItemResponse toBookingItem(
             Booking booking,
             Resource resource,
             ResourceType resourceType,
-            ZoneId venueZone
+            ZoneId venueZone,
+            BookingPaymentSummary paymentSummary
     ) {
         ZonedDateTime startZdt = booking.getStartAt().atZone(venueZone);
         ZonedDateTime endZdt = booking.getEndAt().atZone(venueZone);
@@ -653,6 +676,8 @@ public class ManageBookingService {
                 booking.getNote(),
                 booking.getPriceTotal(),
                 booking.getDepositRequired(),
+                paymentSummary.netPaid(),
+                paymentSummary.paymentStatus(),
                 booking.getHoldExpiresAt(),
                 booking.getConfirmedAt(),
                 booking.getCheckedInAt(),

@@ -42,5 +42,23 @@ class VnPayUrlBuilderTest {
 
         String hash = url.substring(url.indexOf("vnp_SecureHash=") + "vnp_SecureHash=".length());
         assertThat(hash).hasSize(128).matches("^[0-9a-f]{128}$");
+
+        // Verify IPN signature checker accepts valid params and rejects tampered amount
+        java.util.Map<String, String> ipnParams = new java.util.LinkedHashMap<>();
+        ipnParams.put("vnp_TmnCode", "TESTTMN01");
+        ipnParams.put("vnp_Amount", "6000000");
+        ipnParams.put("vnp_TxnRef", "VNP-DC-AB12CD34-1234");
+        ipnParams.put("vnp_ResponseCode", "00");
+        ipnParams.put("vnp_TransactionStatus", "00");
+        String ipnHash = VnPayUrlBuilder.hmacSha512Hex(
+                "vnp_Amount=6000000&vnp_ResponseCode=00&vnp_TmnCode=TESTTMN01&vnp_TransactionStatus=00&vnp_TxnRef=VNP-DC-AB12CD34-1234",
+                props.hashSecret()
+        );
+        ipnParams.put("vnp_SecureHash", ipnHash);
+
+        assertThat(VnPayUrlBuilder.verifyIpnSignature(ipnParams, props.hashSecret())).isTrue();
+
+        ipnParams.put("vnp_Amount", "100000");
+        assertThat(VnPayUrlBuilder.verifyIpnSignature(ipnParams, props.hashSecret())).isFalse();
     }
 }

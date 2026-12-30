@@ -20,6 +20,8 @@ import com.example.booking.common.exception.ErrorCode;
 import com.example.booking.common.util.HashUtils;
 import com.example.booking.notification.entity.EmailOutbox;
 import com.example.booking.notification.repository.EmailOutboxRepository;
+import com.example.booking.payment.dto.BookingPaymentSummary;
+import com.example.booking.payment.repository.BookingPaymentSummaryRepository;
 import com.example.booking.policy.entity.BookingPolicy;
 import com.example.booking.policy.repository.BookingPolicyRepository;
 import com.example.booking.resource.entity.Resource;
@@ -68,6 +70,8 @@ class BookingConfirmManageServiceTest {
     private AppUserRepository appUserRepository;
     @Mock
     private EmailOutboxRepository emailOutboxRepository;
+    @Mock
+    private BookingPaymentSummaryRepository bookingPaymentSummaryRepository;
 
     private BookingConfirmManageService service;
     private Instant fixedNow;
@@ -96,6 +100,7 @@ class BookingConfirmManageServiceTest {
                 bookingPolicyRepository,
                 appUserRepository,
                 emailOutboxRepository,
+                bookingPaymentSummaryRepository,
                 Clock.fixed(fixedNow, ZoneOffset.UTC)
         );
 
@@ -149,7 +154,7 @@ class BookingConfirmManageServiceTest {
                 .startAt(ZonedDateTime.of(date, LocalTime.of(16, 0), VN_ZONE).toInstant())
                 .endAt(ZonedDateTime.of(date, LocalTime.of(18, 0), VN_ZONE).toInstant())
                 .priceTotal(200_000L)
-                .depositRequired(60_000L)
+                .depositRequired(0L)
                 .holdExpiresAt(fixedNow.plus(Duration.ofMinutes(10)))
                 .holdTokenHash(HashUtils.sha256Hex(rawHoldToken))
                 .createdAt(fixedNow.minusSeconds(30))
@@ -402,6 +407,47 @@ class BookingConfirmManageServiceTest {
                 .isInstanceOf(AppException.class)
                 .extracting(e -> ((AppException) e).getErrorCode())
                 .isEqualTo(ErrorCode.INVALID_BOOKING_STATUS);
+    }
+
+    @Test
+    void confirmBooking_depositRequiredAndUnpaid_throwsDepositPaymentRequired400() {
+        heldBooking.setDepositRequired(60_000L);
+        when(bookingRepository.findByIdForUpdate(bookingId)).thenReturn(Optional.of(heldBooking));
+        when(bookingPaymentSummaryRepository.findByBookingId(bookingId))
+                .thenReturn(Optional.of(new BookingPaymentSummary(bookingId, 0L, "UNPAID")));
+
+        ConfirmBookingRequest req = new ConfirmBookingRequest(
+                rawHoldToken, "Nguyễn Minh", "0909888777", "minh@example.com", (short) 4, null, null
+        );
+
+        assertThatThrownBy(() -> service.confirmBooking(bookingId, req, null))
+                .isInstanceOf(AppException.class)
+                .extracting(e -> ((AppException) e).getErrorCode())
+                .isEqualTo(ErrorCode.DEPOSIT_PAYMENT_REQUIRED);
+    }
+
+    @Test
+    void claimConfirmedTicket_afterPaymentConfirmation_rotatesManageTokenAndClearsHoldToken() {
+        stubVenueResourceAndPolicy(2);
+        heldBooking.setStatus(BookingStatus.CONFIRMED);
+        heldBooking.setConfirmedAt(fixedNow.minusSeconds(10));
+        heldBooking.setHoldExpiresAt(null);
+        heldBooking.setGuestName("Nguyễn Minh");
+        heldBooking.setGuestPhone("0909888777");
+        heldBooking.setDepositRequired(60_000L);
+
+        when(bookingRepository.findByIdForUpdate(bookingId)).thenReturn(Optional.of(heldBooking));
+        when(bookingRepository.saveAndFlush(any(Booking.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(bookingPaymentSummaryRepository.findByBookingId(bookingId))
+                .thenReturn(Optional.of(new BookingPaymentSummary(bookingId, 60_000L, "DEPOSIT_PAID")));
+
+        BookingConfirmResponse res = service.claimConfirmedTicket(bookingId, rawHoldToken, null);
+
+        assertThat(res.manageToken()).isNotBlank();
+        assertThat(res.booking().netPaid()).isEqualTo(60_000L);
+        assertThat(res.booking().paymentStatus()).isEqualTo("DEPOSIT_PAID");
+        assertThat(heldBooking.getHoldTokenHash()).isNull();
+        assertThat(heldBooking.getManageTokenHash()).isEqualTo(HashUtils.sha256Hex(res.manageToken()));
     }
 
     private void stubVenueResourceAndPolicy(int freeCancelHours) {
