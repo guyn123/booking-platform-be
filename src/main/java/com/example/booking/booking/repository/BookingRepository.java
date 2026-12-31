@@ -224,4 +224,21 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
             @Param("id") UUID id,
             @Param("customerUserId") UUID customerUserId
     );
+
+    @Query("""
+            SELECT b FROM Booking b
+            WHERE b.tenantId = :tenantId
+              AND b.venueId IN :venueIds
+              AND b.startAt >= :rangeStart
+              AND b.startAt < :rangeEnd
+              AND b.status <> com.example.booking.booking.entity.enums.BookingStatus.EXPIRED
+              AND b.status <> com.example.booking.booking.entity.enums.BookingStatus.HELD
+            ORDER BY b.startAt ASC
+            """)
+    List<Booking> findReportBookingsForVenues(
+            @Param("tenantId") UUID tenantId,
+            @Param("venueIds") Collection<UUID> venueIds,
+            @Param("rangeStart") Instant rangeStart,
+            @Param("rangeEnd") Instant rangeEnd
+    );
 }

@@ -39,6 +39,7 @@ public enum ErrorCode {
     RESOURCE_NOT_FOUND(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", "Không tìm thấy tài nguyên (sân/phòng)"),
     RESOURCE_NAME_ALREADY_EXISTS(HttpStatus.CONFLICT, "RESOURCE_NAME_ALREADY_EXISTS", "Tên tài nguyên đã tồn tại trong cơ sở này"),
     RESOURCE_LIMIT_EXCEEDED(HttpStatus.FORBIDDEN, "RESOURCE_LIMIT_EXCEEDED", "Đã đạt giới hạn số lượng tài nguyên đang hoạt động của gói dịch vụ"),
+    REPORTS_NOT_INCLUDED_IN_PLAN(HttpStatus.FORBIDDEN, "REPORTS_NOT_INCLUDED_IN_PLAN", "Gói dịch vụ hiện tại chưa bao gồm tính năng báo cáo thống kê. Vui lòng nâng cấp gói để sử dụng"),
     RESOURCE_IN_USE(HttpStatus.CONFLICT, "RESOURCE_IN_USE", "Tài nguyên đang có lịch đặt nên không thể xóa"),
     POLICY_NOT_FOUND(HttpStatus.NOT_FOUND, "POLICY_NOT_FOUND", "Không tìm thấy chính sách đặt chỗ"),
     INVALID_BOOKING_POLICY(HttpStatus.BAD_REQUEST, "INVALID_BOOKING_POLICY", "Cấu hình chính sách đặt chỗ không hợp lệ"),
