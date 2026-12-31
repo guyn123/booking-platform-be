@@ -33,3 +33,5 @@ app:
     local-dir: target/test-uploads
     max-image-size-bytes: 5242880
     max-images-per-venue: 30
+  rate-limit:
+    enabled: false

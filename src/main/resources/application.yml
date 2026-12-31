@@ -50,3 +50,14 @@ app:
     local-dir: ${STORAGE_LOCAL_DIR:uploads}
     max-image-size-bytes: ${STORAGE_MAX_IMAGE_SIZE_BYTES:5242880}
     max-images-per-venue: ${STORAGE_MAX_IMAGES_PER_VENUE:30}
+  rate-limit:
+    enabled: ${RATE_LIMIT_ENABLED:true}
+    auth-max-requests: ${RATE_LIMIT_AUTH_MAX:20}
+    auth-window-seconds: ${RATE_LIMIT_AUTH_WINDOW_SECONDS:900}
+    otp-max-requests: ${RATE_LIMIT_OTP_MAX:5}
+    otp-window-seconds: ${RATE_LIMIT_OTP_WINDOW_SECONDS:300}
+    hold-max-requests: ${RATE_LIMIT_HOLD_MAX:15}
+    hold-window-seconds: ${RATE_LIMIT_HOLD_WINDOW_SECONDS:60}
+    public-api-max-requests: ${RATE_LIMIT_PUBLIC_MAX:120}
+    public-api-window-seconds: ${RATE_LIMIT_PUBLIC_WINDOW_SECONDS:60}
+    max-tracked-keys: ${RATE_LIMIT_MAX_TRACKED_KEYS:10000}
