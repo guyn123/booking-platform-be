@@ -1,5 +1,6 @@
 package com.example.booking.staff.service;
 
+import com.example.booking.audit.service.AuditLogService;
 import com.example.booking.auth.dto.AuthResponse;
 import com.example.booking.auth.entity.AppUser;
 import com.example.booking.auth.entity.enums.UserRole;
@@ -51,6 +52,7 @@ public class StaffService {
     private final EmailOutboxRepository emailOutboxRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuthService authService;
+    private final AuditLogService auditLogService;
     private final Clock clock;
 
     @Transactional(readOnly = true)
@@ -129,6 +131,11 @@ public class StaffService {
 
         enqueueInvitationEmail(validTenantId, tenant.getName(), inviterName, email, invitePath, expiresAt, now);
 
+        Map<String, Object> auditDetail = new LinkedHashMap<>();
+        auditDetail.put("email", email);
+        auditDetail.put("expiresAt", expiresAt.toString());
+        auditLogService.record(validTenantId, "STAFF_INVITED", "STAFF_INVITATION", saved.getId().toString(), auditDetail);
+
         return new CreatedStaffInvitationResponse(
                 StaffInvitationResponse.from(saved, inviterName, now),
                 rawToken,
@@ -185,6 +192,10 @@ public class StaffService {
             throw new AppException(ErrorCode.INVITATION_ALREADY_ACCEPTED);
         }
         invitationRepository.delete(existing);
+
+        Map<String, Object> auditDetail = new LinkedHashMap<>();
+        auditDetail.put("email", existing.getEmail());
+        auditLogService.record(validTenantId, "STAFF_INVITATION_REVOKED", "STAFF_INVITATION", existing.getId().toString(), auditDetail);
     }
 
     @Transactional
@@ -196,6 +207,7 @@ public class StaffService {
     ) {
         UUID validTenantId = requireTenantId(tenantId);
         AppUser target = requireManageableStaff(validTenantId, ownerUserId, staffUserId);
+        UserStatus previousStatus = target.getStatus();
 
         target.setStatus(request.status());
         AppUser saved = appUserRepository.saveAndFlush(target);
@@ -203,6 +215,12 @@ public class StaffService {
         if (request.status() == UserStatus.LOCKED) {
             refreshTokenRepository.revokeAllActiveByUserId(saved.getId(), Instant.now(clock));
         }
+
+        Map<String, Object> auditDetail = new LinkedHashMap<>();
+        auditDetail.put("email", saved.getEmail());
+        auditDetail.put("fromStatus", previousStatus.name());
+        auditDetail.put("toStatus", saved.getStatus().name());
+        auditLogService.record(validTenantId, "STAFF_STATUS_UPDATED", "APP_USER", saved.getId().toString(), auditDetail);
 
         return StaffMemberResponse.from(saved);
     }
@@ -218,6 +236,11 @@ public class StaffService {
         appUserRepository.saveAndFlush(target);
 
         refreshTokenRepository.revokeAllActiveByUserId(target.getId(), Instant.now(clock));
+
+        Map<String, Object> auditDetail = new LinkedHashMap<>();
+        auditDetail.put("email", target.getEmail());
+        auditDetail.put("fullName", target.getFullName());
+        auditLogService.record(validTenantId, "STAFF_REMOVED", "APP_USER", target.getId().toString(), auditDetail);
     }
 
     @Transactional(readOnly = true)

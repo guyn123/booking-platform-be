@@ -1,5 +1,6 @@
 package com.example.booking.customerflag.service;
 
+import com.example.booking.audit.service.AuditLogService;
 import com.example.booking.common.exception.AppException;
 import com.example.booking.common.exception.ErrorCode;
 import com.example.booking.customerflag.dto.*;
@@ -25,6 +26,7 @@ public class CustomerFlagService {
     public static final short FORCED_DEPOSIT_PERCENT = 50;
 
     private final CustomerFlagRepository customerFlagRepository;
+    private final AuditLogService auditLogService;
     private final Clock clock;
 
     public record CustomerFlagEvaluation(Optional<CustomerFlag> matchedFlag) {
@@ -118,6 +120,13 @@ public class CustomerFlagService {
                 .updatedAt(now)
                 .build());
 
+        Map<String, Object> detail = new LinkedHashMap<>();
+        detail.put("action", saved.getAction().name());
+        detail.put("email", saved.getEmail());
+        detail.put("phone", saved.getPhone());
+        detail.put("reason", saved.getReason());
+        auditLogService.record(validTenantId, "CUSTOMER_FLAG_CREATED", "CUSTOMER_FLAG", saved.getId().toString(), detail);
+
         return CustomerFlagResponse.from(saved);
     }
 
@@ -155,7 +164,14 @@ public class CustomerFlagService {
         existing.setReason(trimToNull(request.reason()));
         existing.setUpdatedAt(Instant.now(clock));
 
-        return CustomerFlagResponse.from(customerFlagRepository.save(existing));
+        CustomerFlag saved = customerFlagRepository.save(existing);
+        Map<String, Object> detail = new LinkedHashMap<>();
+        detail.put("action", saved.getAction().name());
+        detail.put("email", saved.getEmail());
+        detail.put("phone", saved.getPhone());
+        detail.put("reason", saved.getReason());
+        auditLogService.record(validTenantId, "CUSTOMER_FLAG_UPDATED", "CUSTOMER_FLAG", saved.getId().toString(), detail);
+        return CustomerFlagResponse.from(saved);
     }
 
     @Transactional
@@ -164,6 +180,12 @@ public class CustomerFlagService {
         CustomerFlag existing = customerFlagRepository.findByIdAndTenantId(flagId, validTenantId)
                 .orElseThrow(() -> new AppException(ErrorCode.CUSTOMER_FLAG_NOT_FOUND));
         customerFlagRepository.delete(existing);
+
+        Map<String, Object> detail = new LinkedHashMap<>();
+        detail.put("action", existing.getAction().name());
+        detail.put("email", existing.getEmail());
+        detail.put("phone", existing.getPhone());
+        auditLogService.record(validTenantId, "CUSTOMER_FLAG_DELETED", "CUSTOMER_FLAG", existing.getId().toString(), detail);
     }
 
     /**

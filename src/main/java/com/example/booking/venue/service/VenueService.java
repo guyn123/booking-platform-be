@@ -1,5 +1,6 @@
 package com.example.booking.venue.service;
 
+import com.example.booking.audit.service.AuditLogService;
 import com.example.booking.common.exception.AppException;
 import com.example.booking.common.exception.ErrorCode;
 import com.example.booking.venue.dto.*;
@@ -34,6 +35,7 @@ public class VenueService {
 
     private final VenueRepository venueRepository;
     private final VenueOpeningHoursRepository openingHoursRepository;
+    private final AuditLogService auditLogService;
 
     @Transactional
     public VenueResponse createVenue(UUID tenantId, CreateVenueRequest request) {
@@ -152,6 +154,11 @@ public class VenueService {
         Venue venue = requireVenueInTenant(venueId, validTenantId);
         openingHoursRepository.deleteAllByVenueIdAndTenantId(venue.getId(), validTenantId);
         venueRepository.delete(venue);
+
+        Map<String, Object> detail = new LinkedHashMap<>();
+        detail.put("venueName", venue.getName());
+        detail.put("slug", venue.getSlug());
+        auditLogService.record(validTenantId, "VENUE_DELETED", "VENUE", venue.getId().toString(), detail);
     }
 
     @Transactional(readOnly = true)
@@ -231,6 +238,12 @@ public class VenueService {
         venue.setBankAccountName(normalizedAccountName);
 
         Venue saved = venueRepository.saveAndFlush(venue);
+        Map<String, Object> detail = new LinkedHashMap<>();
+        detail.put("venueName", saved.getName());
+        detail.put("bankBin", normalizedBin);
+        detail.put("bankAccountNoMasked", AuditLogService.maskAccountNo(normalizedAccountNo));
+        detail.put("bankAccountName", normalizedAccountName);
+        auditLogService.record(validTenantId, "VENUE_BANK_ACCOUNT_UPDATED", "VENUE", saved.getId().toString(), detail);
         return VenueBankAccountResponse.from(saved);
     }
 
@@ -244,6 +257,9 @@ public class VenueService {
         venue.setBankAccountName(null);
 
         Venue saved = venueRepository.saveAndFlush(venue);
+        Map<String, Object> detail = new LinkedHashMap<>();
+        detail.put("venueName", saved.getName());
+        auditLogService.record(validTenantId, "VENUE_BANK_ACCOUNT_CLEARED", "VENUE", saved.getId().toString(), detail);
         return VenueBankAccountResponse.from(saved);
     }
 

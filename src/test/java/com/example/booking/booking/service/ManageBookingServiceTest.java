@@ -1,5 +1,6 @@
 package com.example.booking.booking.service;
 
+import com.example.booking.audit.service.AuditLogService;
 import com.example.booking.auth.entity.enums.UserRole;
 import com.example.booking.auth.repository.AppUserRepository;
 import com.example.booking.booking.dto.CreateStaffBookingRequest;
@@ -80,6 +81,8 @@ class ManageBookingServiceTest {
     private CustomerFlagService customerFlagService;
     @Mock
     private AppUserRepository appUserRepository;
+    @Mock
+    private AuditLogService auditLogService;
 
     private ManageBookingService service;
     private Instant fixedNow;
@@ -112,6 +115,7 @@ class ManageBookingServiceTest {
                 customerFlagService,
                 appUserRepository,
                 new PricingCalculatorService(),
+                auditLogService,
                 Clock.fixed(fixedNow, ZoneOffset.UTC)
         );
         lenient().when(customerFlagService.evaluateForTenant(any(), any(), any()))

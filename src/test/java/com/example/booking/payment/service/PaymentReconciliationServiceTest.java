@@ -1,5 +1,6 @@
 package com.example.booking.payment.service;
 
+import com.example.booking.audit.service.AuditLogService;
 import com.example.booking.booking.entity.Booking;
 import com.example.booking.booking.entity.BookingEvent;
 import com.example.booking.booking.entity.enums.BookingActorType;
@@ -59,6 +60,8 @@ class PaymentReconciliationServiceTest {
     private ResourceRepository resourceRepository;
     @Mock
     private EmailOutboxRepository emailOutboxRepository;
+    @Mock
+    private AuditLogService auditLogService;
 
     private PayOsProperties payOsProperties;
     private VnPayProperties vnPayProperties;
@@ -82,6 +85,7 @@ class PaymentReconciliationServiceTest {
                 venueRepository,
                 resourceRepository,
                 emailOutboxRepository,
+                auditLogService,
                 payOsProperties,
                 vnPayProperties,
                 Clock.fixed(NOW, ZoneOffset.UTC)

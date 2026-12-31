@@ -1,5 +1,6 @@
 package com.example.booking.customerflag.service;
 
+import com.example.booking.audit.service.AuditLogService;
 import com.example.booking.common.exception.AppException;
 import com.example.booking.common.exception.ErrorCode;
 import com.example.booking.customerflag.dto.CreateCustomerFlagRequest;
@@ -33,11 +34,14 @@ class CustomerFlagServiceTest {
     @Mock
     private CustomerFlagRepository customerFlagRepository;
 
+    @Mock
+    private AuditLogService auditLogService;
+
     private CustomerFlagService service;
 
     @BeforeEach
     void setUp() {
-        service = new CustomerFlagService(customerFlagRepository, Clock.fixed(NOW, ZoneOffset.UTC));
+        service = new CustomerFlagService(customerFlagRepository, auditLogService, Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
     @Test
