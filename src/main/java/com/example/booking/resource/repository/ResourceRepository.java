@@ -66,6 +66,11 @@ public interface ResourceRepository extends JpaRepository<Resource, UUID> {
 
     boolean existsByResourceTypeId(UUID resourceTypeId);
 
+    long countByActiveTrue();
+
+    @Query("SELECT r.resourceTypeId, COUNT(r) FROM Resource r WHERE r.resourceTypeId IN :typeIds GROUP BY r.resourceTypeId")
+    List<Object[]> countGroupedByResourceTypeIds(@Param("typeIds") Collection<UUID> typeIds);
+
     List<Resource> findAllByVenueIdInAndActiveTrueOrderBySortOrderAscNameAsc(Collection<UUID> venueIds);
 
     List<Resource> findAllByVenueIdInAndTenantIdOrderBySortOrderAscNameAsc(Collection<UUID> venueIds, UUID tenantId);

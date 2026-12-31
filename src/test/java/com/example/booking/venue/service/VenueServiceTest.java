@@ -1,5 +1,6 @@
 package com.example.booking.venue.service;
 
+import com.example.booking.audit.service.AuditLogService;
 import com.example.booking.common.exception.AppException;
 import com.example.booking.common.exception.ErrorCode;
 import com.example.booking.venue.dto.*;
@@ -36,11 +37,14 @@ class VenueServiceTest {
     @Mock
     private VenueOpeningHoursRepository openingHoursRepository;
 
+    @Mock
+    private AuditLogService auditLogService;
+
     private VenueService venueService;
 
     @BeforeEach
     void setUp() {
-        venueService = new VenueService(venueRepository, openingHoursRepository);
+        venueService = new VenueService(venueRepository, openingHoursRepository, auditLogService);
     }
 
     @Test

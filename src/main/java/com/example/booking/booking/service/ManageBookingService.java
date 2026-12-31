@@ -1,5 +1,6 @@
 package com.example.booking.booking.service;
 
+import com.example.booking.audit.service.AuditLogService;
 import com.example.booking.auth.entity.AppUser;
 import com.example.booking.auth.entity.enums.UserRole;
 import com.example.booking.auth.repository.AppUserRepository;
@@ -83,6 +84,7 @@ public class ManageBookingService {
     private final CustomerFlagService customerFlagService;
     private final AppUserRepository appUserRepository;
     private final PricingCalculatorService pricingCalculatorService;
+    private final AuditLogService auditLogService;
     private final Clock clock;
 
     @Transactional(readOnly = true)
@@ -550,6 +552,9 @@ public class ManageBookingService {
                 .createdAt(now)
                 .build());
 
+        auditLogService.record(validTenantId, actorUserId, actorRole.name(),
+                "BOOKING_CANCELLED_BY_STAFF", "BOOKING", saved.getId().toString(), detail);
+
         SingleBookingContext ctx = loadSingleBookingContext(saved);
         if (saved.getGuestEmail() != null && !saved.getGuestEmail().isBlank()) {
             enqueueOutboxEmail(
@@ -652,6 +657,9 @@ public class ManageBookingService {
                 .detail(detail)
                 .createdAt(now)
                 .build());
+
+        auditLogService.record(validTenantId, actorUserId, actorRole.name(),
+                "BOOKING_MARKED_NO_SHOW", "BOOKING", saved.getId().toString(), detail);
 
         SingleBookingContext ctx = loadSingleBookingContext(saved);
         CustomerFlagSummary flagSummary = recordedFlag != null

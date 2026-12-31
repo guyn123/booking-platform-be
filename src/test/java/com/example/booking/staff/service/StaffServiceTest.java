@@ -1,5 +1,6 @@
 package com.example.booking.staff.service;
 
+import com.example.booking.audit.service.AuditLogService;
 import com.example.booking.auth.dto.AuthResponse;
 import com.example.booking.auth.dto.UserProfileResponse;
 import com.example.booking.auth.entity.AppUser;
@@ -60,6 +61,8 @@ class StaffServiceTest {
     private PasswordEncoder passwordEncoder;
     @Mock
     private AuthService authService;
+    @Mock
+    private AuditLogService auditLogService;
 
     private StaffService staffService;
 
@@ -73,6 +76,7 @@ class StaffServiceTest {
                 emailOutboxRepository,
                 passwordEncoder,
                 authService,
+                auditLogService,
                 Clock.fixed(NOW, ZoneOffset.UTC)
         );
     }

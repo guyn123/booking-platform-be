@@ -21,4 +21,6 @@ public interface BookingPolicyRepository extends JpaRepository<BookingPolicy, UU
     );
 
     Optional<BookingPolicy> findByVenueIdAndResourceTypeId(UUID venueId, UUID resourceTypeId);
+
+    boolean existsByResourceTypeId(UUID resourceTypeId);
 }

@@ -1,5 +1,6 @@
 package com.example.booking.payment.service;
 
+import com.example.booking.audit.service.AuditLogService;
 import com.example.booking.booking.entity.Booking;
 import com.example.booking.booking.entity.BookingEvent;
 import com.example.booking.booking.entity.enums.BookingActorType;
@@ -56,6 +57,7 @@ public class PaymentReconciliationService {
     private final VenueRepository venueRepository;
     private final ResourceRepository resourceRepository;
     private final EmailOutboxRepository emailOutboxRepository;
+    private final AuditLogService auditLogService;
     private final PayOsProperties payOsProperties;
     private final VnPayProperties vnPayProperties;
     private final Clock clock;
@@ -189,6 +191,17 @@ public class PaymentReconciliationService {
 
         BookingPaymentSummary summary = loadSummary(booking);
         autoConfirmHeldBookingIfPaid(booking, savedPayment, summary.netPaid(), actorType, actorUserId, "MANUAL_CONFIRM", now);
+
+        Map<String, Object> auditDetail = new LinkedHashMap<>();
+        auditDetail.put("bookingId", booking.getId().toString());
+        auditDetail.put("bookingCode", booking.getCode());
+        auditDetail.put("kind", savedPayment.getKind().name());
+        auditDetail.put("method", savedPayment.getMethod().name());
+        auditDetail.put("amount", savedPayment.getAmount());
+        if (note != null) {
+            auditDetail.put("note", note);
+        }
+        auditLogService.record(tenantId, actorUserId, actorType.name(), "PAYMENT_CONFIRMED_MANUAL", "PAYMENT", savedPayment.getId().toString(), auditDetail);
 
         return new PaymentActionResponse(
                 PaymentResponse.from(savedPayment, booking.getCode(), false),
@@ -386,6 +399,17 @@ public class PaymentReconciliationService {
         BookingPaymentSummary afterSummary = loadSummary(booking);
         autoConfirmHeldBookingIfPaid(booking, saved, afterSummary.netPaid(), actorType, actorUserId, "COUNTER_COLLECT", now);
 
+        Map<String, Object> auditDetail = new LinkedHashMap<>();
+        auditDetail.put("bookingId", booking.getId().toString());
+        auditDetail.put("bookingCode", booking.getCode());
+        auditDetail.put("kind", saved.getKind().name());
+        auditDetail.put("method", saved.getMethod().name());
+        auditDetail.put("amount", saved.getAmount());
+        if (note != null) {
+            auditDetail.put("note", note);
+        }
+        auditLogService.record(tenantId, actorUserId, actorType.name(), "PAYMENT_COLLECTED_COUNTER", "PAYMENT", saved.getId().toString(), auditDetail);
+
         return new PaymentActionResponse(
                 PaymentResponse.from(saved, booking.getCode(), false),
                 buildOverview(booking, tenantId),
@@ -484,6 +508,16 @@ public class PaymentReconciliationService {
                 .detail(detail)
                 .createdAt(now)
                 .build());
+
+        Map<String, Object> auditDetail = new LinkedHashMap<>();
+        auditDetail.put("bookingId", booking.getId().toString());
+        auditDetail.put("bookingCode", booking.getCode());
+        auditDetail.put("method", refund.getMethod().name());
+        auditDetail.put("amount", refund.getAmount());
+        if (reason != null) {
+            auditDetail.put("reason", reason);
+        }
+        auditLogService.record(tenantId, actorUserId, actorType.name(), "PAYMENT_REFUNDED", "PAYMENT", refund.getId().toString(), auditDetail);
 
         return new PaymentActionResponse(
                 PaymentResponse.from(refund, booking.getCode(), false),
