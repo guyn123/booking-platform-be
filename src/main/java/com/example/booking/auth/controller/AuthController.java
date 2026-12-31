@@ -33,6 +33,12 @@ public class AuthController {
         return ApiResponse.ok("Xác thực email thành công", null);
     }
 
+    @PostMapping("/resend-verification-otp")
+    public ApiResponse<Void> resendVerificationOtp(@Valid @RequestBody ResendVerificationOtpRequest request) {
+        authService.resendVerificationOtp(request);
+        return ApiResponse.ok("Nếu tài khoản chưa xác thực email, mã OTP mới đã được gửi tới hộp thư của bạn", null);
+    }
+
     @PostMapping("/login")
     public ApiResponse<AuthResponse> login(
             @Valid @RequestBody LoginRequest request,

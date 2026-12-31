@@ -15,6 +15,7 @@ import com.example.booking.security.JwtProperties;
 import com.example.booking.security.JwtService;
 import com.example.booking.security.UserPrincipal;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,6 +37,13 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final JwtProperties jwtProperties;
+
+    @Value("${app.auth.require-email-verified:false}")
+    private boolean requireEmailVerified = false;
+
+    void setRequireEmailVerified(boolean requireEmailVerified) {
+        this.requireEmailVerified = requireEmailVerified;
+    }
 
     @Transactional
     public UserProfileResponse register(RegisterRequest request) {
@@ -69,6 +77,13 @@ public class AuthService {
     }
 
     @Transactional
+    public void resendVerificationOtp(ResendVerificationOtpRequest request) {
+        appUserRepository.findByEmailIgnoreCase(request.email().trim())
+                .filter(user -> user.getStatus() == UserStatus.ACTIVE && user.getEmailVerifiedAt() == null)
+                .ifPresent(user -> otpService.issueOtp(user.getEmail(), OtpPurpose.REGISTER));
+    }
+
+    @Transactional
     public AuthResponse login(LoginRequest request, String userAgent) {
         AppUser user = appUserRepository.findByEmailIgnoreCase(request.email().trim())
                 .orElseThrow(() -> new AppException(ErrorCode.INVALID_CREDENTIALS));
@@ -78,6 +93,12 @@ public class AuthService {
         }
         if (user.getStatus() == UserStatus.LOCKED) {
             throw new AppException(ErrorCode.ACCOUNT_LOCKED);
+        }
+        if (requireEmailVerified && user.getEmailVerifiedAt() == null) {
+            throw new AppException(
+                    ErrorCode.EMAIL_NOT_VERIFIED,
+                    "Email chưa được xác thực. Vui lòng nhập mã OTP đã gửi tới hộp thư của bạn"
+            );
         }
 
         user.setLastLoginAt(Instant.now());
