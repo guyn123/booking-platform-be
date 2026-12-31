@@ -85,6 +85,7 @@ public enum ErrorCode {
     IMAGE_LIMIT_EXCEEDED(HttpStatus.BAD_REQUEST, "IMAGE_LIMIT_EXCEEDED", "Cơ sở đã đạt giới hạn số lượng hình ảnh tối đa"),
     IMAGE_STORAGE_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "IMAGE_STORAGE_ERROR", "Không thể lưu trữ hoặc đọc file hình ảnh"),
     CONCURRENT_MODIFICATION(HttpStatus.CONFLICT, "CONCURRENT_MODIFICATION", "Dữ liệu đã thay đổi ở phiên khác, vui lòng tải lại"),
+    TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS, "TOO_MANY_REQUESTS", "Bạn gửi yêu cầu quá nhanh. Vui lòng thử lại sau ít phút"),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "Đã xảy ra lỗi hệ thống");
 
     private final HttpStatus status;
