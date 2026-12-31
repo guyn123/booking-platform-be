@@ -81,7 +81,8 @@ public class RateLimitingFilter extends OncePerRequestFilter {
 
         if (HttpMethod.POST.matches(method)) {
             if ((path.startsWith("/api/v1/public/bookings/") && path.endsWith("/otp"))
-                    || "/api/v1/auth/forgot-password".equals(path)) {
+                    || "/api/v1/auth/forgot-password".equals(path)
+                    || "/api/v1/auth/resend-verification-otp".equals(path)) {
                 return RateLimitBucket.OTP;
             }
             if ("/api/v1/public/bookings/hold".equals(path)) {

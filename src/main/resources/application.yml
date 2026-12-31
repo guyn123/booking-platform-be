@@ -12,8 +12,36 @@ spring:
     multipart:
       max-file-size: 6MB
       max-request-size: 10MB
+  mail:
+    host: ${MAIL_HOST:smtp.gmail.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    default-encoding: UTF-8
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
+          connectiontimeout: 10000
+          timeout: 10000
+          writetimeout: 10000
 
 app:
+  auth:
+    require-email-verified: ${AUTH_REQUIRE_EMAIL_VERIFIED:true}
+  mail:
+    mode: ${MAIL_MODE:log}
+    from-address: ${MAIL_FROM:${MAIL_USERNAME:no-reply@datcho.local}}
+    from-name: ${MAIL_FROM_NAME:ĐặtChỗ}
+    frontend-base-url: ${FRONTEND_BASE_URL:http://localhost:3000}
+    outbox-enabled: ${MAIL_OUTBOX_ENABLED:true}
+    outbox-poll-interval-ms: ${MAIL_OUTBOX_POLL_INTERVAL_MS:5000}
+    outbox-batch-size: ${MAIL_OUTBOX_BATCH_SIZE:20}
+    outbox-max-attempts: ${MAIL_OUTBOX_MAX_ATTEMPTS:5}
+    outbox-base-retry-seconds: ${MAIL_OUTBOX_BASE_RETRY_SECONDS:30}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000}
   jwt:

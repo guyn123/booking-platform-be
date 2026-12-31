@@ -51,7 +51,7 @@ public class OtpService {
         EmailOutbox outbox = EmailOutbox.builder()
                 .toEmail(otp.getEmail())
                 .template("OTP_" + purpose.name())
-                .subject("Mã xác thực OTP")
+                .subject(resolveSubject(purpose))
                 .payload(Map.of(
                         "otp", rawCode,
                         "purpose", purpose.name(),
@@ -59,6 +59,14 @@ public class OtpService {
                 ))
                 .build();
         emailOutboxRepository.save(outbox);
+    }
+
+    private static String resolveSubject(OtpPurpose purpose) {
+        return switch (purpose) {
+            case REGISTER -> "[ĐặtChỗ] Mã OTP xác thực tài khoản";
+            case PASSWORD_RESET -> "[ĐặtChỗ] Mã OTP đặt lại mật khẩu";
+            case BOOKING_CONFIRM -> "[ĐặtChỗ] Mã OTP xác nhận đặt chỗ";
+        };
     }
 
     @Transactional(noRollbackFor = AppException.class)
