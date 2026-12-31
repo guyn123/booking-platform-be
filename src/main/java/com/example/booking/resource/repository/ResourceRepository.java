@@ -67,4 +67,6 @@ public interface ResourceRepository extends JpaRepository<Resource, UUID> {
     boolean existsByResourceTypeId(UUID resourceTypeId);
 
     List<Resource> findAllByVenueIdInAndActiveTrueOrderBySortOrderAscNameAsc(Collection<UUID> venueIds);
+
+    List<Resource> findAllByVenueIdInAndTenantIdOrderBySortOrderAscNameAsc(Collection<UUID> venueIds, UUID tenantId);
 }

@@ -10,6 +10,7 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -19,6 +20,8 @@ public interface PaymentRepository extends JpaRepository<Payment, UUID> {
     List<Payment> findAllByBookingIdOrderByCreatedAtDesc(UUID bookingId);
 
     List<Payment> findAllByBookingIdAndTenantIdOrderByCreatedAtDesc(UUID bookingId, UUID tenantId);
+
+    List<Payment> findAllByBookingIdInAndStatus(Collection<UUID> bookingIds, PaymentStatus status);
 
     Optional<Payment> findFirstByBookingIdAndKindAndMethodAndStatusOrderByCreatedAtDesc(
             UUID bookingId,
