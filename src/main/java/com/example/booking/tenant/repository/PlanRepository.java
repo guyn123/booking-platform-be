@@ -8,4 +8,8 @@ import java.util.List;
 public interface PlanRepository extends JpaRepository<Plan, String> {
 
     List<Plan> findAllByActiveTrueOrderByPriceVndPerMonthAscNameAsc();
+
+    List<Plan> findAllByOrderByPriceVndPerMonthAscCodeAsc();
+
+    long countByActiveTrue();
 }

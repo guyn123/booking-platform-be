@@ -47,4 +47,6 @@ public interface PricingRuleRepository extends JpaRepository<PricingRule, UUID> 
     List<PricingRule> findAllByVenueIdInAndActiveTrue(Collection<UUID> venueIds);
 
     Optional<PricingRule> findByIdAndVenueIdAndTenantId(UUID id, UUID venueId, UUID tenantId);
+
+    boolean existsByResourceTypeId(UUID resourceTypeId);
 }

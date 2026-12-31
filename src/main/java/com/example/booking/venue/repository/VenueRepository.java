@@ -1,9 +1,12 @@
 package com.example.booking.venue.repository;
 
 import com.example.booking.venue.entity.Venue;
+import com.example.booking.venue.entity.enums.VenueStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -19,6 +22,11 @@ public interface VenueRepository extends JpaRepository<Venue, UUID> {
     boolean existsBySlugIgnoreCase(String slug);
 
     boolean existsBySlugIgnoreCaseAndIdNot(String slug, UUID id);
+
+    long countByStatus(VenueStatus status);
+
+    @Query("SELECT v.tenantId, COUNT(v) FROM Venue v WHERE v.tenantId IN :tenantIds GROUP BY v.tenantId")
+    List<Object[]> countGroupedByTenantIds(@Param("tenantIds") Collection<UUID> tenantIds);
 
     @Query("""
             SELECT v FROM Venue v
