@@ -376,6 +376,44 @@ class PublicSearchIntegrationTest {
                 .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
     }
 
+    @Test
+    void searchFiltersAndSearch_supportTwoTierVietnamAddressWithoutDistrict() throws Exception {
+        String ownerToken = registerOnboardAndGetOwnerToken(
+                "two-tier-owner@example.com", "Chủ Sân 2 Cấp", "TwoTier Sports");
+
+        mockMvc.perform(post("/api/v1/owner/venues")
+                        .header("Authorization", "Bearer " + ownerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "slug": "san-ba-dinh-2-cap",
+                                  "name": "Sân Cầu Lông Ba Đình 2 Cấp",
+                                  "address": "Số 78 Hoàng Hoa Thám",
+                                  "ward": "Phường Ba Đình",
+                                  "city": "Thành phố Hà Nội",
+                                  "openingHours": [
+                                    {"dayOfWeek": %d, "openTime": "06:00", "closeTime": "22:00"}
+                                  ]
+                                }
+                                """.formatted((short) targetDate.getDayOfWeek().getValue())))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(get("/api/v1/public/search/filters"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.cities[?(@.city == 'Thành phố Hà Nội')].districts[*]",
+                        hasItem("Phường Ba Đình")));
+
+        mockMvc.perform(get("/api/v1/public/search")
+                        .param("city", "ha noi")
+                        .param("district", "ba dinh")
+                        .param("date", targetDate.toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.items.length()").value(1))
+                .andExpect(jsonPath("$.data.items[0].slug").value("san-ba-dinh-2-cap"))
+                .andExpect(jsonPath("$.data.items[0].ward").value("Phường Ba Đình"))
+                .andExpect(jsonPath("$.data.items[0].district").value(nullValue()));
+    }
+
     private String registerOnboardAndGetOwnerToken(String email, String fullName, String tenantName) throws Exception {
         mockMvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)

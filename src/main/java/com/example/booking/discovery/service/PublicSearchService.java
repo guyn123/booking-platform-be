@@ -494,11 +494,14 @@ public class PublicSearchService {
             acc.displayCity = VietnameseTextNormalizer.preferDisplayLabel(acc.displayCity, venue.getCity());
             acc.venueCount++;
 
-            String normDistrict = VietnameseTextNormalizer.normalize(venue.getDistrict());
-            if (!normDistrict.isEmpty()) {
+            String subArea = (venue.getDistrict() != null && !venue.getDistrict().isBlank())
+                    ? venue.getDistrict().trim()
+                    : (venue.getWard() != null && !venue.getWard().isBlank() ? venue.getWard().trim() : null);
+            String normSubArea = VietnameseTextNormalizer.normalize(subArea);
+            if (!normSubArea.isEmpty()) {
                 acc.districts.merge(
-                        normDistrict,
-                        venue.getDistrict().trim(),
+                        normSubArea,
+                        subArea,
                         VietnameseTextNormalizer::preferDisplayLabel
                 );
             }
